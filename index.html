@@ -79,7 +79,7 @@ h1{font:700 34px/1.05 Kalam,cursive;margin:0 0 14px}
 <form id="add" class="paper">
 <textarea id="a-text" aria-label="Note or link" placeholder="Write an idea or paste a link" maxlength="8000"></textarea>
 <label class="f">What is it for?<input id="a-why" maxlength="300" placeholder="Why I'm saving this" autocomplete="off" list="whys"></label>
-<div class="two"><label class="f">Folder<select id="a-fold"></select></label><label class="f">Date<input id="a-due" type="date"></label></div>
+<div class="two"><label class="f">Folder<select id="a-fold"></select></label><label class="f tyw">Tab<select id="a-type"></select></label><label class="f">Date<input id="a-due" type="date"></label></div>
 <div class="end"><fieldset class="sw" id="a-col" aria-label="Note colour"></fieldset><button class="go" id="a-go" disabled>Stick it</button></div>
 </form><datalist id="whys"></datalist>
 </div>
@@ -141,9 +141,23 @@ dialog textarea{min-height:170px}
 <dialog id="dlg" class="paper" aria-label="Edit note"><form id="edit">
 <textarea id="e-text" aria-label="Note or link" maxlength="8000"></textarea>
 <label class="f">What is it for?<input id="e-why" maxlength="300" autocomplete="off" list="whys"></label>
-<div class="two"><label class="f">Folder<select id="e-fold"></select></label><label class="f">Date<input id="e-due" type="date"></label></div>
+<div class="two"><label class="f">Folder<select id="e-fold"></select></label><label class="f tyw">Tab<select id="e-type"></select></label><label class="f">Date<input id="e-due" type="date"></label></div>
 <fieldset class="sw" id="e-col" aria-label="Note colour"></fieldset>
 <div class="end"><button type="button" id="e-no">Cancel</button><button class="go">Save changes</button></div>
+</form></dialog>
+<style>
+#t-rows>div{padding:12px 0;border-bottom:1.5px solid var(--rule)}
+#t-rows .r{display:flex;gap:12px;align-items:center}
+#t-rows .r input{flex:1;font-weight:600}
+#t-rows .r button,#t-add{text-decoration:underline;font-weight:500;padding:0 4px}
+#t-rows small{display:block;font-size:14px;color:var(--soft);margin-top:4px}
+#t-rows .off input{opacity:.5;text-decoration:line-through}
+#t-rows label{font-size:14px}
+#t-err{color:#9c1408;font-weight:600;margin:8px 0}
+</style>
+<dialog id="tdlg" class="paper" aria-label="Edit tabs"><form id="tf"><b>Edit tabs</b>
+<div id="t-rows"></div><button type="button" id="t-add">+ Add a tab</button><p id="t-err" role="alert"></p>
+<div class="end"><button type="button" id="t-no">Cancel</button><button class="go">Save tabs</button></div>
 </form></dialog>
 <dialog id="fdlg" class="paper" aria-label="Folder name"><form id="ff">
 <label class="f">Folder name<input id="f-name" maxlength="40" autocomplete="off" placeholder="Education, Business, Recipes…"></label>
@@ -154,13 +168,30 @@ dialog textarea{min-height:170px}
 <script src="config.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),COL=['yellow','pink','sky','orange','white'],
- TABS=[['open','To check out'],['ideas','Ideas'],['links','Links'],['done','Done']],KEY='stickypad-draft';
-let notes=new Map(),pend=new Map(),chain=new Map(),cards=new Map(),db=null,base='',ready=false,tab='open',editing=null,toastT,picked=false,folders=new Map(),cat='',foldersIn=false,afterFolder=null,renaming=null;
-const pick={a:'',e:''};
+const $=i=>document.getElementById(i),COL=['yellow','pink','sky','orange','white'],KEY='stickypad-draft';
+let notes=new Map(),pend=new Map(),chain=new Map(),cards=new Map(),db=null,base='',ready=false,tab='00000000-0000-4000-8000-000000000001',editing=null,toastT,picked=false,folders=new Map(),cat='',foldersIn=false,afterFolder=null,renaming=null;
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('pad-'+k))??d}catch{return d}},
+ put=(k,v)=>{try{v==null?localStorage.removeItem('pad-'+k):localStorage.setItem('pad-'+k,JSON.stringify(v));return true}catch{return false}};
+const canType=()=>!!get('acct',null)||get('v',0)>=2;
+const pick={a:'',e:''},ptype={a:'',e:''};
+/* Tabs. The four built-in ones always exist; only a new name or "hidden" is saved for them.
+   A note without a chosen tab is sorted by itself: your own tab's words first, then link or plain text. */
+const B0='00000000-0000-4000-8000-00000000000',OPEN=B0+1,LINKS=B0+2,TEXT=B0+3,DONE=B0+4,
+ BASE={[OPEN]:'To check out',[TEXT]:'Ideas',[LINKS]:'Links',[DONE]:'Done'};
+let types=new Map();
+const tname=id=>String(types.get(id)?.name||BASE[id]||''),
+ shown=id=>id===OPEN||id===DONE||(id in BASE||types.has(id))&&!types.get(id)?.hidden,
+ own=()=>[...types].filter(([id])=>!(id in BASE)).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).map(([id,d])=>({id,...d})),
+ kinds=()=>[TEXT,LINKS].filter(shown).concat(own().map(t=>t.id)),
+ words=t=>String(t.match||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+const typeOf=n=>{if(n.type&&n.type!==OPEN&&n.type!==DONE&&shown(n.type))return n.type;const x=String(n.text||'').toLowerCase(),
+ m=own().find(t=>words(t).some(w=>x.includes(w)));if(m)return m.id;const id=link(n.text)?LINKS:TEXT;return shown(id)?id:''};
+const syncTypes=()=>{for(const e of document.querySelectorAll('.tyw'))e.hidden=!canType();
+ for(const p of['a','e']){const x=$(p+'-type'),text=$(p+'-text').value,au=typeOf({text}),L=[['',text.trim()&&au?`Automatic (${tname(au)})`:'Automatic'],...kinds().map(i=>[i,tname(i)])],k=JSON.stringify(L);
+  if(x.dataset.k!==k){x.dataset.k=k;x.replaceChildren(...L.map(([v,t])=>{const o=el('option','',t);o.value=v;return o}))}
+  x.value=shown(ptype[p])&&ptype[p]?ptype[p]:''}};
 for(const p of['a','e'])$(p+'-col').innerHTML=COL.map(c=>`<label style="--c:var(--${c})"><input type="radio" name="${p}c" value="${c}" aria-label="${c}"></label>`).join('');
-$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
-const read=p=>({folder:pick[p],text:$(p+'-text').value,why:$(p+'-why').value,due:p==='a'&&!picked?'':$(p+'-due').value,color:document.querySelector(`[name=${p}c]:checked`)?.value||'yellow'});
+const read=p=>({type:ptype[p],folder:pick[p],text:$(p+'-text').value,why:$(p+'-why').value,due:p==='a'&&!picked?'':$(p+'-due').value,color:document.querySelector(`[name=${p}c]:checked`)?.value||'yellow'});
 const paint=p=>(p==='a'?$('add'):$('dlg')).style.setProperty('--c',`var(--${read(p).color})`);
 const flist=()=>[...folders].map(([id,d])=>({id,name:String(d.name||'')})).sort((a,b)=>a.name.localeCompare(b.name));
 // a folder whose parent is gone, or that would loop back to itself, sits at the top level
@@ -173,7 +204,7 @@ const within=(id,c)=>!c||(c==='-'?!folders.has(id):lineage(id).includes(c));
 const syncFolds=()=>{const L=[{id:'',name:'No folder'},...tree(),{id:'+',name:'+ New folder…'}],k=JSON.stringify(L);
  for(const p of['a','e']){const x=$(p+'-fold');if(x.dataset.k!==k){x.dataset.k=k;x.replaceChildren(...L.map(o=>{const n=el('option','',o.name);n.value=o.id;return n}))}x.value=folders.has(pick[p])?pick[p]:''}};
 const fill=(p,d={})=>{$(p+'-text').value=d.text||'';$(p+'-why').value=d.why||'';$(p+'-due').value=d.due||(p==='a'?local():'');if(p==='a')picked=!!d.due;
- pick[p]=d.folder||'';syncFolds();
+ pick[p]=d.folder||'';ptype[p]=d.type||'';syncFolds();syncTypes();
  const c=COL.includes(d.color)?d.color:'yellow';document.querySelector(`[name=${p}c][value=${c}]`).checked=true;paint(p)};
 const local=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 // the new note's date follows today until the person picks one
@@ -202,32 +233,37 @@ function card(n){
  if(text)e.append(el('p','t',text));
  if(l){const yt=/(^|\.)(youtube\.com|youtu\.be)$/.test(l.host),a=el('a');a.href=l.href;a.target='_blank';a.rel='noopener';a.title=l.href;a.innerHTML=yt?PLAY:GO;a.append(el('span','',yt?'Watch on YouTube':'Open '+l.host));e.append(a)}
  if(n.why){const p=el('p','why');p.append(el('b','','For: '),String(n.why));e.append(p)}
- const m=el('p','meta','Saved '+nice(new Date(+n.at||0)));
+ const ty=typeOf(n),m=el('p','meta',(ty?tname(ty)+' · ':'')+'Saved '+nice(new Date(+n.at||0)));
  if(n.due&&!n.done&&!sameDay(n)){const t=local(),d=new Date(n.due+'T00:00');m.append(' · ',el('span',n.due<=t?'late':'',n.due===t?'Check out today':n.due<t?'Was due '+nice(d):'Check out '+nice(d)))}
  e.append(m);const x=el('div','acts');
  for(const[k,t]of[['done',n.done?'Reopen':'Done'],['pin',n.pin?'Unpin':'Pin'],['edit','Edit'],['del','Delete']]){const b=el('button','',t);b.dataset.a=k;b.dataset.id=n.id;x.append(b)}
  e.append(x);return e}
 
+function drawTabs(){
+ if(!shown(tab))tab=OPEN;const T=$('tabs'),L=[OPEN,...kinds(),DONE].map(i=>[i,tname(i)]),k=JSON.stringify([L,tab,canType()]);if(T.dataset.k===k)return;
+ const had=T.contains(document.activeElement);T.dataset.k=k;
+ T.replaceChildren(...L.map(([i,t])=>{const b=el('button','',t);b.dataset.k=i;b.setAttribute('aria-pressed',i===tab);return b}),Object.assign(el('button','','Edit tabs'),{id:'t-open'}));
+ if(had)T.querySelector('[aria-pressed=true]').focus({preventScroll:true})}
 function draw(){
  if(cat&&cat!=='-'&&foldersIn&&!folders.has(cat))cat='';
- const A=all(),q=$('q').value.trim().toLowerCase(),t=local(),is={open:n=>!n.done,ideas:n=>!n.done&&!link(n.text),links:n=>!n.done&&!!link(n.text),done:n=>!!n.done};
- for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tab);
+ const A=all(),q=$('q').value.trim().toLowerCase(),t=local(),is=n=>tab===DONE?!!n.done:!n.done&&(tab===OPEN||typeOf(n)===tab);
+ drawTabs();
  const rank=n=>n.pin?0:isDue(n,t)?1:2;
  // a search looks through every note, whatever the tab
  const inCat=n=>within(n.folder,cat);
- const L=A.filter(n=>inCat(n)&&(q?`${n.text} ${n.why||''} ${path(n.folder)}`.toLowerCase().includes(q):is[tab](n))).sort((a,b)=>(q?!!a.done-!!b.done:0)||rank(a)-rank(b)||(b.at||0)-(a.at||0));
+ const L=A.filter(n=>inCat(n)&&(q?`${n.text} ${n.why||''} ${path(n.folder)}`.toLowerCase().includes(q):is(n))).sort((a,b)=>(q?!!a.done-!!b.done:0)||rank(a)-rank(b)||(b.at||0)-(a.at||0));
  const f=document.activeElement?.dataset||{},keep=new Set(),W=$('wall');
- L.forEach((n,i)=>{const k=JSON.stringify(n)+t+path(n.folder);let c=cards.get(n.id);if(!c||c.k!==k){const e=card(n);c?.e.remove();c={k,e};cards.set(n.id,c)}keep.add(n.id);if(W.children[i]!==c.e)W.insertBefore(c.e,W.children[i]||null)});
+ L.forEach((n,i)=>{const k=JSON.stringify(n)+t+path(n.folder)+typeOf(n)+tname(typeOf(n));let c=cards.get(n.id);if(!c||c.k!==k){const e=card(n);c?.e.remove();c={k,e};cards.set(n.id,c)}keep.add(n.id);if(W.children[i]!==c.e)W.insertBefore(c.e,W.children[i]||null)});
  for(const[i,c]of cards)if(!keep.has(i)){c.e.remove();cards.delete(i)}
  if(f.id&&f.a)W.querySelector(`[data-id="${CSS.escape(f.id)}"][data-a="${f.a}"]`)?.focus({preventScroll:true});
  $('whys').replaceChildren(...[...new Set(A.map(n=>n.why).filter(Boolean))].slice(0,30).map(w=>{const o=el('option');o.value=w;return o}));
- syncFolds();drawFolds(A);
+ syncFolds();syncTypes();drawFolds(A);
  if(!ready)return;
  const where=cat==='-'?'notes without a folder':cat?folders.get(cat)?.name||'this folder':'';
  const due=A.filter(n=>inCat(n)&&isDue(n,t)).length;
- say(q?`${L.length} found in ${where||'all your notes'}`:tab==='done'?`${L.length} done`:`${L.length} ${L.length===1?'note':'notes'}${due?`, ${due} to check out by today`:''}`);
+ say(q?`${L.length} found in ${where||'all your notes'}`:tab===DONE?`${L.length} done`:`${L.length} ${L.length===1?'note':'notes'}${due?`, ${due} to check out by today`:''}`);
  $('none').hidden=!!L.length;const[h,s]=$('none').children;
- [h.textContent,s.textContent]=q?['Nothing matches','Try another word.']:cat&&!A.some(inCat)?[`${where} is empty`,'Write a note or paste a link. New notes go into this folder while it is open.']:tab==='done'?['Nothing done yet','Notes you mark as done move here.']:A.some(n=>inCat(n)&&is.open(n))?['None of these yet','Your other notes are under “To check out”.']:['Your pad is empty','Write your first idea, or paste a YouTube link and note what it is for.'];
+ [h.textContent,s.textContent]=q?['Nothing matches','Try another word.']:cat&&!A.some(inCat)?[`${where} is empty`,'Write a note or paste a link. New notes go into this folder while it is open.']:tab===DONE?['Nothing done yet','Notes you mark as done move here.']:A.some(n=>inCat(n)&&!n.done)?['None of these yet',`Your other notes are under “${tname(OPEN)}”.`]:['Your pad is empty','Write your first idea, or paste a YouTube link and note what it is for.'];
 }
 function drawFolds(A){
  const n=f=>A.filter(x=>!x.done&&f(x)).length,at=folders.has(cat)?cat:'',L=[...(at?[]:[['','All notes',n(()=>1)]]),...kids(at).map(f=>[f.id,f.name,n(x=>within(x.folder,f.id))])],loose=n(x=>!folders.has(x.folder));
@@ -250,14 +286,14 @@ function save(id,d){
   .then(ok=>{if(pend.get(id)===d)pend.delete(id);draw();return ok});
  chain.set(id,p);return p}
 const fail=()=>toast('That didn’t save. Check your connection and try again.');
-const clean=d=>({folder:d.folder,text:d.text.trim(),why:d.why.trim(),due:d.due,color:d.color});
+const clean=d=>({type:d.type||'',folder:d.folder,text:d.text.trim(),why:d.why.trim(),due:d.due,color:d.color});
 const keepDraft=()=>{try{localStorage.setItem(KEY,JSON.stringify(read('a')))}catch{}};
 
 $('add').addEventListener('focusin',today);
-$('add').addEventListener('input',e=>{if(e.target.id==='a-due')picked=true;paint('a');keepDraft()});
-$('edit').addEventListener('input',()=>paint('e'));
+$('add').addEventListener('input',e=>{if(e.target.id==='a-due')picked=true;paint('a');if(e.target.id!=='a-type')syncTypes();keepDraft()});
+$('edit').addEventListener('input',e=>{paint('e');if(e.target.id!=='e-type')syncTypes()});
 $('add').onsubmit=async e=>{e.preventDefault();if(!ready)return;const d=clean(read('a'));if(!d.text){$('a-text').focus();return}
- if(!picked)d.due=local();if(!within(d.folder,cat))cat='';fill('a',{color:d.color,folder:folders.has(cat)?cat:''});keepDraft();$('q').value='';if(tab==='done'||tab===(link(d.text)?'ideas':'links'))tab='open';
+ if(!picked)d.due=local();if(!within(d.folder,cat))cat='';fill('a',{color:d.color,folder:folders.has(cat)?cat:'',type:types.has(tab)&&!(tab in BASE)?tab:''});keepDraft();$('q').value='';if(tab!==OPEN&&tab!==typeOf(d)){tab=OPEN;ptype.a=''}
  const id=crypto.randomUUID();
  if(!await save(id,{...d,at:Date.now(),pin:false,done:false})){if(!$('a-text').value){fill('a',d);keepDraft()}fail()}};
 $('edit').onsubmit=async e=>{e.preventDefault();const id=editing,o=all().find(n=>n.id===id),d=clean(read('e'));if(!d.text){$('e-text').focus();return}
@@ -267,7 +303,7 @@ $('dlg').onclose=()=>editing=null;$('e-no').onclick=()=>$('dlg').close();
 function openEdit(id,d){editing=id;fill('e',d);if(!$('dlg').open)$('dlg').showModal()}
 for(const i of['add','edit'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$(i).requestSubmit()}});
 $('q').oninput=draw;
-const openFolder=id=>{cat=id;$('q').value='';if(tab==='done')tab='open';pick.a=folders.has(id)?id:'';keepDraft();draw()};
+const openFolder=id=>{cat=id;$('q').value='';if(tab===DONE)tab=OPEN;pick.a=folders.has(id)?id:'';keepDraft();draw()};
 $('folds').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='newf')askFolder(null,openFolder,folders.has(cat)?cat:'');else openFolder(b.dataset.f)};
 for(const p of['a','e'])$(p+'-fold').onchange=e=>{const v=e.target.value;if(v==='+'){syncFolds();askFolder(null,id=>{pick[p]=id;syncFolds();if(p==='a')keepDraft()},pick[p])}else{pick[p]=v;if(p==='a')keepDraft()}};
 $('ff').onsubmit=e=>{e.preventDefault();const name=$('f-name').value.trim().replace(/\s+/g,' ');if(!name){$('f-name').focus();return}
@@ -279,20 +315,39 @@ $('f-no').onclick=()=>$('fdlg').close();
 $('ren').onclick=()=>askFolder(cat,null,par(cat));
 // notes keep the folder's id, so undoing a delete puts them all back
 $('rem').onclick=()=>{const id=cat,d=folders.get(id);if(!d)return;openFolder(par(id));saveFolder(id,null);toast(`“${d.name}” deleted. What was inside is under All notes.`,()=>saveFolder(id,d))};
-$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){tab=k;$('q').value='';draw()}};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='t-open')return editTabs();
+ tab=b.dataset.k;ptype.a=tab in BASE||!canType()?'':tab;$('q').value='';keepDraft();draw()};
+for(const p of['a','e'])$(p+'-type').onchange=e=>{ptype[p]=e.target.value;if(p==='a')keepDraft()};
+function tabRow(id,d={}){const r=el('div'),base=id in BASE,fixed=id===OPEN||id===DONE,top=el('div','r'),n=el('input');r.dataset.id=id;
+ n.value=base?tname(id):d.name||'';n.maxLength=24;n.className='n';n.placeholder=base?BASE[id]:'Tab name, like Recipes';n.setAttribute('aria-label','Tab name');top.append(n);
+ if(!fixed){const b=el('button','',base?(d.hidden?'Show':'Hide'):'Delete');b.type='button';r.classList.toggle('off',!!d.hidden);
+  b.onclick=()=>{if(base)b.textContent=r.classList.toggle('off')?'Show':'Hide';else r.remove()};top.append(b)}
+ r.append(top);
+ if(base)r.append(el('small','',{[OPEN]:'Everything that isn’t done yet',[TEXT]:'Automatic: notes with only text',[LINKS]:'Automatic: notes with a link',[DONE]:'Notes you marked as done'}[id]));
+ else{const l=el('label','f','Add notes automatically when they contain (optional)'),m=el('input','m');m.value=d.match||'';m.maxLength=200;m.placeholder='youtube, instagram';l.append(m);r.append(l)}
+ return r}
+function editTabs(){if(!ready)return;if(!canType()){toast('To edit tabs on your username and PIN pad, paste the latest Code.txt into your Google script and deploy a new version.');return}
+ $('t-err').textContent='';$('t-rows').replaceChildren(...[OPEN,TEXT,LINKS].map(i=>tabRow(i,types.get(i))),...own().map(t=>tabRow(t.id,t)),tabRow(DONE,types.get(DONE)));$('tdlg').showModal()}
+$('t-add').onclick=()=>{const r=tabRow(crypto.randomUUID());$('t-rows').insertBefore(r,$('t-rows').lastElementChild);r.querySelector('input').focus()};
+$('t-no').onclick=()=>$('tdlg').close();
+$('tf').onsubmit=e=>{e.preventDefault();const L=[],seen=new Set(),keep=new Set(),now=Date.now();let i=0;
+ for(const r of $('t-rows').children){const id=r.dataset.id,base=id in BASE,name=r.querySelector('.n').value.trim().replace(/\s+/g,' ')||BASE[id]||'',bad=t=>{$('t-err').textContent=t;r.querySelector('.n').focus()};
+  if(!name)return bad('Give the new tab a name, or delete it.');if(seen.has(name.toLowerCase()))return bad(`Two tabs are called “${name}”. Give each its own name.`);seen.add(name.toLowerCase());keep.add(id);
+  const old=types.get(id),d={name,match:base?'':r.querySelector('.m').value.trim(),hidden:base&&r.classList.contains('off'),at:old?.at||now+i++};
+  if(base&&!old&&name===BASE[id]&&!d.hidden)continue;if(!old||old.name!==d.name||(old.match||'')!==d.match||!!old.hidden!==d.hidden)L.push(['types/'+id,d])}
+ for(const t of own())if(!keep.has(t.id))L.push(['types/'+t.id,null]);
+ $('tdlg').close();if(L.length)try{queue(L);view()}catch{fail()}};
 $('wall').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b||!ready)return;const n=all().find(x=>x.id===b.dataset.id);if(!n)return;
  const{id,...d}=n,a=b.dataset.a;
  if(a==='edit')return openEdit(id,d);
  const back=async()=>{if(!await save(id,d))fail()};
  const w=a==='del'?save(id,null):save(id,{...d,[a]:!d[a]});
- if(a==='del')toast('Note deleted',back);if(a==='done'&&!d.done)toast('Moved to Done',back);
+ if(a==='del')toast('Note deleted',back);if(a==='done'&&!d.done)toast(`Moved to ${tname(DONE)}`,back);
  if(!await w)fail()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){today();draw()}});
 
 /* ---- Storage: your Google script, which writes to your Drive ----
    Changes are kept on this device first, then sent, so notes also work offline. */
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('pad-'+k))??d}catch{return d}},
- put=(k,v)=>{try{v==null?localStorage.removeItem('pad-'+k):localStorage.setItem('pad-'+k,JSON.stringify(v));return true}catch{return false}};
 const URL_=String(window.PAD_URL||'').trim();
 const CLIENT=String(window.GOOGLE_CLIENT_ID||'').trim();
 let busy=false,again=false,retry,usePin=!CLIENT,asked=false;
@@ -302,9 +357,9 @@ const status=t=>$('sync').textContent=t;
 async function api(b){const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
  // text/plain keeps this a simple request, which Google scripts accept from other sites
  try{const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
-function view(){const d=get('data',{notes:{},folders:{}}),m={notes:new Map(Object.entries(d.notes||{})),folders:new Map(Object.entries(d.folders||{}))};
+function view(){const d=get('data',{notes:{},folders:{}}),m={types:new Map(Object.entries(d.types||{})),notes:new Map(Object.entries(d.notes||{})),folders:new Map(Object.entries(d.folders||{}))};
  for(const[k,v]of Object.entries(get('queue',{}))){const[c,id]=k.split('/');v?m[c].set(id,v):m[c].delete(id)}
- notes=m.notes;folders=m.folders;foldersIn=ready=!!get('data',null);$('a-go').disabled=!ready;draw()}
+ notes=m.notes;folders=m.folders;types=m.types;foldersIn=ready=!!get('data',null);$('a-go').disabled=!ready;draw()}
 function queue(list){const q=get('queue',{});for(const[k,v]of list)q[k]=v;if(!put('queue',q))throw Error('storage');status('Saving to Google Drive…');clearTimeout(retry);retry=setTimeout(sync,300)}
 db={doc:p=>{const k=(p.includes('/folders/')?'folders/':'notes/')+p.split('/').pop();return{set:async d=>queue([[k,d]]),delete:async()=>queue([[k,null]])}}};
 /* ---- Google sign-in: the notes file lives in the person's own Drive ----
@@ -328,7 +383,7 @@ async function gsync(sent){
   const meta=()=>J(`/drive/v3/files/${id}?fields=headRevisionId,trashed,parents`);
   for(let i=0;i<4;i++){const m=await meta();if(m.trashed)return{error:'drive'};if(m.parents?.[0])put('dir',m.parents[0]);
    if(!sent.length&&m.headRevisionId&&m.headRevisionId===get('rev',null)&&get('data',null))return{ok:true,data:get('data')};
-   const raw=await drive(`/drive/v3/files/${id}?alt=media`),data=raw.trim()?JSON.parse(raw):{};data.notes??={};data.folders??={};
+   const raw=await drive(`/drive/v3/files/${id}?alt=media`),data=raw.trim()?JSON.parse(raw):{};data.notes??={};data.folders??={};data.types??={};
    if(!sent.length){put('rev',m.headRevisionId);return{ok:true,data}}
    for(const[k,d]of sent){const[c,x]=k.split('/');if(d)data[c][x]=d;else delete data[c][x]}
    if((await meta()).headRevisionId!==m.headRevisionId)continue;// another device just saved: merge again
@@ -355,7 +410,7 @@ $('g-in').onclick=$('again').onclick=google_;
 // Google's permission lasts an hour: renew it when a note is saved, but don't keep asking
 $('add').addEventListener('submit',()=>{if(get('acct',null)&&!live()&&!asked&&navigator.onLine){asked=true;google_()}});
 $('swap').onclick=()=>{usePin=!usePin;gate()};
-$('exp').onclick=()=>{if(!ready)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({notes:Object.fromEntries(notes),folders:Object.fromEntries(folders)},null,1)],{type:'application/json'}));a.download=`sticky-pad-${local()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('exp').onclick=()=>{if(!ready)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({types:Object.fromEntries(types),notes:Object.fromEntries(notes),folders:Object.fromEntries(folders)},null,1)],{type:'application/json'}));a.download=`sticky-pad-${local()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 
 async function sync(){
  const token=me();if(!token)return;if(busy){again=true;return}
@@ -365,7 +420,7 @@ async function sync(){
   if(me()!==token)return;
   $('again').hidden=r.error!=='gauth';const dir=get('acct',null)&&get('dir',null);$('dl').hidden=!dir;if(dir)$('dl').href='https://drive.google.com/drive/folders/'+encodeURIComponent(dir);
   if(r.ok){const q=get('queue',{});for(const[k,d]of sent)if(k in q&&JSON.stringify(q[k])===JSON.stringify(d))delete q[k];
-   put('data',r.data);put('queue',q);view();
+   put('data',r.data);put('v',r.v||0);put('queue',q);view();
    if(Object.keys(q).length)again=true;else status(get('acct',null)?`Saved in Google Drive (${get('acct').email})`:'Saved in your Google Drive')}
   else if(r.error==='gauth'){const n=sent.length;status(n?`${n} ${n===1?'change is':'changes are'} waiting on this device. Press Sync now to send to your Drive.`:'Press Sync now to get notes from your other devices.');if(!ready)say('Press Sync now to load your notes.')}
   else if(r.error==='auth'){put('token',null);usePin=true;gate();return}
@@ -395,11 +450,11 @@ $('g').onsubmit=async e=>{e.preventDefault();if(!mode)return gate();const pin=$(
 function open_(){$('gate').hidden=true;$('app').hidden=false;status('Loading from Google Drive…');view();sync()}
 $('out').onclick=async()=>{if(Object.keys(get('queue',{})).length)await sync();
  const n=Object.keys(get('queue',{})).length;if(n){toast('Not signed out: some changes haven’t reached your Drive yet. Wait for them to sync, or press Sync now, then try again.');return}
- const token=get('token',null);clearTimeout(retry);for(const k of['token','data','queue','acct','gt','file','dir','rev'])put(k,null);usePin=!CLIENT;$('again').hidden=$('dl').hidden=true;try{localStorage.removeItem(KEY)}catch{}notes=new Map();folders=new Map();ready=false;cat='';fill('a');draw();
+ const token=get('token',null);clearTimeout(retry);for(const k of['token','data','queue','acct','gt','file','dir','rev','v'])put(k,null);usePin=!CLIENT;$('again').hidden=$('dl').hidden=true;try{localStorage.removeItem(KEY)}catch{}notes=new Map();folders=new Map();types=new Map();tab=OPEN;ready=false;cat='';fill('a');draw();
  if(token)api({a:'logout',token}).catch(()=>{});gate()};
 $('imp').onclick=()=>{if(ready)$('imp-f').click()};
 $('imp-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- try{const d=JSON.parse(await f.text()),L=[];let n=0;for(const c of['folders','notes'])for(const[id,v]of Object.entries(d[c]||{}))if(/^[0-9a-f-]{36}$/.test(id)&&v&&typeof v==='object'){L.push([c+'/'+id,v]);if(c==='notes')n++}
+ try{const d=JSON.parse(await f.text()),L=[];let n=0;for(const c of canType()?['types','folders','notes']:['folders','notes'])for(const[id,v]of Object.entries(d[c]||{}))if(/^[0-9a-f-]{36}$/.test(id)&&v&&typeof v==='object'){L.push([c+'/'+id,v]);if(c==='notes')n++}
   if(!L.length)throw 0;queue(L);view();toast(`Imported ${n} ${n===1?'note':'notes'}.`)}catch{toast('That file isn’t a sticky pad file.')}};
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 addEventListener('storage',e=>{if(e.key==='pad-token'||e.key==='pad-acct')location.reload();else if(e.key==='pad-data'||e.key==='pad-queue')view()});
