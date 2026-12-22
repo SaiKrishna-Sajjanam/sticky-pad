@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>My sticky pad</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e5a5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#0e5a5c,#082c2f);--on:#f3fbf9;--dim:#bfdcd9;--line:#ffffff40;--ink:#1d2322;--soft:#1d2322c4;--rule:#1d232238;
+--yellow:#ffe04a;--pink:#ffb0c4;--sky:#a9defa;--orange:#ffb866;--white:#fbfaf4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--wall);color:var(--on);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;border-radius:4px}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.paper{color-scheme:light;color:var(--ink);background:var(--c,var(--yellow));box-shadow:0 1px 1px #0003,0 14px 18px -10px #0008}
+.paper textarea,.paper input:not([type=radio]){display:block;width:100%;background:none;border:0;border-bottom:1.5px solid var(--rule);border-radius:0;padding:8px 0;min-height:44px}
+.paper textarea{font:400 20px/1.45 Kalam,cursive;resize:vertical}
+.paper select{display:block;width:100%;min-height:44px;font:inherit;font-weight:400;font-size:16px;color:inherit;background:none;border:0;border-bottom:1.5px solid var(--rule);border-radius:0;padding:8px 0;text-overflow:ellipsis}
+.paper option{color:#1d2322;background:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr)}
+.paper ::placeholder{color:var(--soft);opacity:1}
+.paper label.f{display:block;margin-top:12px;font-size:14px;font-weight:600}
+.paper label.f input{font-weight:400;font-size:16px}
+.sw{display:flex;border:0;padding:0;margin:10px 0}
+.sw label{width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.sw input{appearance:none;margin:0;width:28px;height:28px;border-radius:3px;background:var(--c);border:1.5px solid #1d232266;cursor:pointer}
+.sw input:checked{border:3px solid var(--ink)}
+.go{background:var(--ink);color:#fff;font-weight:600;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 96px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+h1{font:700 34px/1.05 Kalam,cursive;margin:0 0 14px}
+#add{padding:18px 20px 20px}
+#add textarea{min-height:112px}
+.end{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media(min-width:900px){main{grid-template-columns:340px minmax(0,1fr);gap:40px}.side{position:sticky;top:24px;align-self:start}}
+</style>
+<style>
+#gate{max-width:440px;margin:auto;padding:max(24px,8vh) 16px 48px}
+#gate form{padding:20px}
+#gate p{margin:0 0 6px}
+#g-err{color:#9c1408;font-weight:600;margin-top:12px!important}
+#g-go{margin-top:20px}
+#foot{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;margin-top:36px;border-top:1px solid var(--line);padding-top:8px;color:var(--dim);font-size:15px}
+#foot button{color:var(--dim);text-decoration:underline;padding:0 4px}
+#sync{flex:1 1 200px;margin:0}
+</style>
+<div id="gate" hidden><h1>My sticky pad</h1>
+<form id="g" class="paper"><p id="g-msg"></p>
+<label class="f" id="g-lw">Google Drive folder link<input id="g-link" type="url" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…"></label>
+<label class="f" id="g-uw">Username<input id="g-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"></label>
+<label class="f" id="g-pw">PIN<input id="g-pass" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password"></label>
+<label class="f" id="g-2w">PIN again<input id="g-pass2" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></label>
+<p id="g-err" role="alert"></p><button class="go" id="g-go">Open my notes</button></form></div>
+<main id="app" hidden>
+<div class="side">
+<h1>My sticky pad</h1>
+<form id="add" class="paper">
+<textarea id="a-text" aria-label="Note or link" placeholder="Write an idea or paste a link" maxlength="8000"></textarea>
+<label class="f">What is it for?<input id="a-why" maxlength="300" placeholder="Why I'm saving this" autocomplete="off" list="whys"></label>
+<div class="two"><label class="f">Folder<select id="a-fold"></select></label><label class="f">Date<input id="a-due" type="date"></label></div>
+<div class="end"><fieldset class="sw" id="a-col" aria-label="Note colour"></fieldset><button class="go" id="a-go" disabled>Stick it</button></div>
+</form><datalist id="whys"></datalist>
+</div>
+<style>
+#folds{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#folds button{padding:0 14px;background:#ffffff1f;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#folds button:hover{background:#ffffff38}
+#folds [aria-pressed=true]{background:var(--on);color:#0b3f41;font-weight:600}
+#folds #newf{background:none;border:1.5px dashed #ffffff80}
+#folds .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;flex:1 0 100%}
+#folds .crumb button{background:none;padding:0 6px;margin-left:-6px;color:var(--dim);text-decoration:underline}
+#folds .crumb [aria-pressed=true]{color:var(--on);font:700 24px/1.2 Kalam,cursive;text-decoration:none;white-space:normal;text-align:start}
+#tools button{color:var(--dim);text-decoration:underline;padding:0 10px 0 0;margin-right:8px}
+.fold{display:flex;gap:7px;align-items:center;font-size:14px;font-weight:600;margin-bottom:8px!important}
+.fold svg{flex:none;width:17px;height:14px}
+.bar{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+#q{flex:1 1 200px;min-height:44px;background:#ffffff1f;border:1px solid var(--line);border-radius:4px;padding:0 14px}
+#q::placeholder{color:var(--dim)}
+#tabs{display:flex;flex-wrap:wrap}
+#tabs button{padding:0 12px;color:var(--dim);border-bottom:3px solid transparent;border-radius:0}
+#tabs [aria-pressed=true]{color:var(--on);font-weight:600;border-color:var(--yellow)}
+#msg{margin:0 0 14px;min-height:24px;color:var(--dim);font-size:15px}
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,236px),1fr));gap:24px 20px}
+.note{position:relative;padding:18px 18px 8px;min-height:210px;display:flex;flex-direction:column;clip-path:none}
+.note:nth-child(3n+1){transform:rotate(-.7deg)}.note:nth-child(3n){transform:rotate(.6deg)}
+.note.pin::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7c,#d3281c 60%);box-shadow:2px 5px 4px #0005}
+.note p{margin:0;overflow-wrap:anywhere}
+.t{font:400 19px/1.4 Kalam,cursive;white-space:pre-wrap;max-height:290px;overflow-y:auto}
+.done .t{text-decoration:line-through;opacity:.65}
+.why{margin-top:10px!important;font-size:15px}
+.note a{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:12px;padding:6px 12px 6px 8px;background:#ffffff80;color:var(--ink);text-decoration:none;font-weight:600;border-radius:4px}
+.note a:hover{background:#ffffffb8}
+.note a svg{flex:none;width:32px;height:24px}
+.meta{margin-top:auto!important;padding-top:14px;font-size:13px;color:var(--soft)}
+.late{font-weight:600;color:#9c1408}
+.acts{display:flex;justify-content:space-between;margin:4px -8px 0;border-top:1.5px solid var(--rule)}
+.acts button{padding:0 8px;font-size:14px;font-weight:500}
+.acts button:hover{text-decoration:underline}
+#none{border:2px dashed var(--line);padding:40px 24px;max-width:460px;color:var(--dim)}
+#none b{display:block;font:700 24px/1.2 Kalam,cursive;color:var(--on);margin-bottom:6px}
+</style>
+<section aria-label="Notes">
+<div id="folds" role="group" aria-label="Folders"></div>
+<div class="bar"><input id="q" type="search" placeholder="Search notes" aria-label="Search notes"><div id="tabs"></div></div>
+<p id="msg" role="status">Opening your notes…</p>
+<div id="tools" hidden><button id="ren">Rename or move folder</button><button id="rem">Delete folder</button></div>
+<div id="wall"></div>
+<div id="none" hidden><b></b><span></span></div>
+<div id="foot"><p id="sync" role="status"></p><button id="imp">Import notes</button><button id="out">Sign out</button><input id="imp-f" type="file" accept=".json,application/json" hidden></div>
+</section>
+</main>
+<style>
+dialog{border:0;padding:20px;width:min(440px,calc(100vw - 32px));max-height:90vh;overflow:auto}
+dialog::backdrop{background:#021a1ccc}
+dialog textarea{min-height:170px}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;display:flex;gap:8px;align-items:center;background:#fff;color:#1d2322;padding:4px 8px 4px 18px;border-radius:4px;box-shadow:0 8px 24px #0007;width:max-content;max-width:calc(100vw - 32px)}
+#toast button{font-weight:600;text-decoration:underline;padding:0 12px}
+</style>
+<dialog id="dlg" class="paper" aria-label="Edit note"><form id="edit">
+<textarea id="e-text" aria-label="Note or link" maxlength="8000"></textarea>
+<label class="f">What is it for?<input id="e-why" maxlength="300" autocomplete="off" list="whys"></label>
+<div class="two"><label class="f">Folder<select id="e-fold"></select></label><label class="f">Date<input id="e-due" type="date"></label></div>
+<fieldset class="sw" id="e-col" aria-label="Note colour"></fieldset>
+<div class="end"><button type="button" id="e-no">Cancel</button><button class="go">Save changes</button></div>
+</form></dialog>
+<dialog id="fdlg" class="paper" aria-label="Folder name"><form id="ff">
+<label class="f">Folder name<input id="f-name" maxlength="40" autocomplete="off" placeholder="Education, Business, Recipes…"></label>
+<label class="f">Inside<select id="f-par"></select></label>
+<div class="end" style="margin-top:18px"><button type="button" id="f-no">Cancel</button><button class="go">Save folder</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script src="config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),COL=['yellow','pink','sky','orange','white'],
+ TABS=[['open','To check out'],['ideas','Ideas'],['links','Links'],['done','Done']],KEY='stickypad-draft';
+let notes=new Map(),pend=new Map(),chain=new Map(),cards=new Map(),db=null,base='',ready=false,tab='open',editing=null,toastT,picked=false,folders=new Map(),cat='',foldersIn=false,afterFolder=null,renaming=null;
+const pick={a:'',e:''};
+for(const p of['a','e'])$(p+'-col').innerHTML=COL.map(c=>`<label style="--c:var(--${c})"><input type="radio" name="${p}c" value="${c}" aria-label="${c}"></label>`).join('');
+$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+const read=p=>({folder:pick[p],text:$(p+'-text').value,why:$(p+'-why').value,due:p==='a'&&!picked?'':$(p+'-due').value,color:document.querySelector(`[name=${p}c]:checked`)?.value||'yellow'});
+const paint=p=>(p==='a'?$('add'):$('dlg')).style.setProperty('--c',`var(--${read(p).color})`);
+const flist=()=>[...folders].map(([id,d])=>({id,name:String(d.name||'')})).sort((a,b)=>a.name.localeCompare(b.name));
+// a folder whose parent is gone, or that would loop back to itself, sits at the top level
+const par=id=>{const p=folders.get(id)?.parent;if(!folders.has(p))return'';const seen=new Set();for(let x=p;folders.has(x)&&!seen.has(x);x=folders.get(x).parent){if(x===id)return'';seen.add(x)}return p};
+const lineage=id=>{const o=[];while(folders.has(id)&&!o.includes(id)){o.unshift(id);id=par(id)}return o};
+const path=id=>lineage(id).map(x=>folders.get(x).name).join(' › ');
+const kids=p=>flist().filter(f=>par(f.id)===p);
+const tree=(p='')=>kids(p).flatMap(f=>[{id:f.id,name:path(f.id)},...tree(f.id)]);
+const within=(id,c)=>!c||(c==='-'?!folders.has(id):lineage(id).includes(c));
+const syncFolds=()=>{const L=[{id:'',name:'No folder'},...tree(),{id:'+',name:'+ New folder…'}],k=JSON.stringify(L);
+ for(const p of['a','e']){const x=$(p+'-fold');if(x.dataset.k!==k){x.dataset.k=k;x.replaceChildren(...L.map(o=>{const n=el('option','',o.name);n.value=o.id;return n}))}x.value=folders.has(pick[p])?pick[p]:''}};
+const fill=(p,d={})=>{$(p+'-text').value=d.text||'';$(p+'-why').value=d.why||'';$(p+'-due').value=d.due||(p==='a'?local():'');if(p==='a')picked=!!d.due;
+ pick[p]=d.folder||'';syncFolds();
+ const c=COL.includes(d.color)?d.color:'yellow';document.querySelector(`[name=${p}c][value=${c}]`).checked=true;paint(p)};
+const local=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+// the new note's date follows today until the person picks one
+const today=()=>{if(!picked)$('a-due').value=local()};
+// a note dated the day it was saved is just dated, not a reminder
+const sameDay=n=>n.due===local(new Date(+n.at||0));
+const isDue=(n,t)=>!n.done&&n.due&&n.due<=t&&!sameDay(n);
+const nice=(d,y)=>d.toLocaleDateString(undefined,{day:'numeric',month:'short',...(y?{year:'numeric'}:{})});
+// first link in the text, always opened as https
+const link=t=>{const m=String(t).match(/https?:\/\/\S+/i)||String(t).match(/(?:^|\s)((?:www\.|(?:m\.)?youtube\.com\/|youtu\.be\/)\S+)/i);
+ if(!m)return null;const raw=(m[1]||m[0]).replace(/[.,;:!?)\]}'"]+$/,'');
+ try{const u=new URL('https://'+raw.replace(/^https?:\/\//i,''));return{raw,href:u.href,host:u.hostname.replace(/^(www|m)\./,'')}}catch{return null}};
+const all=()=>{const m=new Map(notes);for(const[i,d]of pend)d?m.set(i,d):m.delete(i);return[...m].map(([id,d])=>({id,...d}))};
+const say=t=>$('msg').textContent=t;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const toast=(t,undo)=>{clearTimeout(toastT);$('toast').hidden=false;$('toast').firstElementChild.textContent=t;const b=$('toast').lastElementChild;b.hidden=!undo;b.onclick=()=>{$('toast').hidden=true;undo()};toastT=setTimeout(()=>$('toast').hidden=true,undo?9000:6000)};
+
+const PLAY='<svg viewBox="0 0 32 24" aria-hidden="true"><rect width="32" height="24" rx="6" fill="#e0261b"/><path d="M13 7v10l8-5z" fill="#fff"/></svg>',
+ GO='<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M10 6h12v12M22 6 9 19" fill="none" stroke="#1d2322" stroke-width="2.4"/></svg>';
+const FOLD='<svg viewBox="0 0 17 14" aria-hidden="true"><path d="M0 2a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2z" fill="#1d2322"/></svg>';
+function card(n){
+ const e=el('article','note paper'+(n.pin?' pin':'')+(n.done?' done':'')),l=link(n.text);
+ e.style.setProperty('--c',`var(--${COL.includes(n.color)?n.color:'yellow'})`);
+ const text=l?String(n.text).replace(l.raw,'').trim():String(n.text||'');
+ const fo=path(n.folder);if(fo){const p=el('p','fold');p.innerHTML=FOLD;p.append(el('span','',fo));e.append(p)}
+ if(text)e.append(el('p','t',text));
+ if(l){const yt=/(^|\.)(youtube\.com|youtu\.be)$/.test(l.host),a=el('a');a.href=l.href;a.target='_blank';a.rel='noopener';a.title=l.href;a.innerHTML=yt?PLAY:GO;a.append(el('span','',yt?'Watch on YouTube':'Open '+l.host));e.append(a)}
+ if(n.why){const p=el('p','why');p.append(el('b','','For: '),String(n.why));e.append(p)}
+ const m=el('p','meta','Saved '+nice(new Date(+n.at||0)));
+ if(n.due&&!n.done&&!sameDay(n)){const t=local(),d=new Date(n.due+'T00:00');m.append(' · ',el('span',n.due<=t?'late':'',n.due===t?'Check out today':n.due<t?'Was due '+nice(d):'Check out '+nice(d)))}
+ e.append(m);const x=el('div','acts');
+ for(const[k,t]of[['done',n.done?'Reopen':'Done'],['pin',n.pin?'Unpin':'Pin'],['edit','Edit'],['del','Delete']]){const b=el('button','',t);b.dataset.a=k;b.dataset.id=n.id;x.append(b)}
+ e.append(x);return e}
+
+function draw(){
+ if(cat&&cat!=='-'&&foldersIn&&!folders.has(cat))cat='';
+ const A=all(),q=$('q').value.trim().toLowerCase(),t=local(),is={open:n=>!n.done,ideas:n=>!n.done&&!link(n.text),links:n=>!n.done&&!!link(n.text),done:n=>!!n.done};
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tab);
+ const rank=n=>n.pin?0:isDue(n,t)?1:2;
+ // a search looks through every note, whatever the tab
+ const inCat=n=>within(n.folder,cat);
+ const L=A.filter(n=>inCat(n)&&(q?`${n.text} ${n.why||''} ${path(n.folder)}`.toLowerCase().includes(q):is[tab](n))).sort((a,b)=>(q?!!a.done-!!b.done:0)||rank(a)-rank(b)||(b.at||0)-(a.at||0));
+ const f=document.activeElement?.dataset||{},keep=new Set(),W=$('wall');
+ L.forEach((n,i)=>{const k=JSON.stringify(n)+t+path(n.folder);let c=cards.get(n.id);if(!c||c.k!==k){const e=card(n);c?.e.remove();c={k,e};cards.set(n.id,c)}keep.add(n.id);if(W.children[i]!==c.e)W.insertBefore(c.e,W.children[i]||null)});
+ for(const[i,c]of cards)if(!keep.has(i)){c.e.remove();cards.delete(i)}
+ if(f.id&&f.a)W.querySelector(`[data-id="${CSS.escape(f.id)}"][data-a="${f.a}"]`)?.focus({preventScroll:true});
+ $('whys').replaceChildren(...[...new Set(A.map(n=>n.why).filter(Boolean))].slice(0,30).map(w=>{const o=el('option');o.value=w;return o}));
+ syncFolds();drawFolds(A);
+ if(!ready)return;
+ const where=cat==='-'?'notes without a folder':cat?folders.get(cat)?.name||'this folder':'';
+ const due=A.filter(n=>inCat(n)&&isDue(n,t)).length;
+ say(q?`${L.length} found in ${where||'all your notes'}`:tab==='done'?`${L.length} done`:`${L.length} ${L.length===1?'note':'notes'}${due?`, ${due} to check out by today`:''}`);
+ $('none').hidden=!!L.length;const[h,s]=$('none').children;
+ [h.textContent,s.textContent]=q?['Nothing matches','Try another word.']:cat&&!A.some(inCat)?[`${where} is empty`,'Write a note or paste a link. New notes go into this folder while it is open.']:tab==='done'?['Nothing done yet','Notes you mark as done move here.']:A.some(n=>inCat(n)&&is.open(n))?['None of these yet','Your other notes are under “To check out”.']:['Your pad is empty','Write your first idea, or paste a YouTube link and note what it is for.'];
+}
+function drawFolds(A){
+ const n=f=>A.filter(x=>!x.done&&f(x)).length,at=folders.has(cat)?cat:'',L=[...(at?[]:[['','All notes',n(()=>1)]]),...kids(at).map(f=>[f.id,f.name,n(x=>within(x.folder,f.id))])],loose=n(x=>!folders.has(x.folder));
+ if(!at&&folders.size&&(loose||cat==='-'))L.push(['-','No folder',loose]);
+ const B=$('folds'),k=JSON.stringify([L,cat,path(cat)]);
+ if(B.dataset.k!==k){const had=B.contains(document.activeElement);B.dataset.k=k;
+  const bc=[];if(at){const c=el('div','crumb');[['','All notes'],...lineage(at).map(i=>[i,folders.get(i).name])].forEach(([i,t],x)=>{if(x)c.append(el('span','','›'));const b=el('button','',t);b.dataset.f=i;b.setAttribute('aria-pressed',i===cat);c.append(b)});bc.push(c)}
+  B.replaceChildren(...bc,...L.map(([id,name,c])=>{const b=el('button','',`${name}${c?'  '+c:''}`);b.dataset.f=id;b.setAttribute('aria-pressed',id===cat);return b}),Object.assign(el('button','',at?'+ New folder in here':'+ New folder'),{id:'newf'}));
+  if(had)B.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
+ $('tools').hidden=!folders.has(cat)}
+async function saveFolder(id,d){const old=folders.get(id);d?folders.set(id,d):folders.delete(id);draw();
+ try{const x=db.doc(base+'/lists/folders/'+id);await(d?x.set(d):x.delete());return true}
+ catch{old?folders.set(id,old):folders.delete(id);draw();fail();return false}}
+function askFolder(id,then,p=''){if(!ready)return;const o=[{id:'',name:'Top level'},...tree().filter(f=>!id||!within(f.id,id))];
+ $('f-par').replaceChildren(...o.map(f=>{const n=el('option','',f.name);n.value=f.id;return n}));$('f-par').value=o.some(f=>f.id===p)?p:'';renaming=id;afterFolder=then;$('f-name').value=id?folders.get(id)?.name||'':'';$('fdlg').showModal();$('f-name').select()}
+// one write at a time per note; the change shows at once and is rolled back if it fails
+function save(id,d){
+ pend.set(id,d);draw();
+ const p=(chain.get(id)||Promise.resolve()).then(()=>{const r=db.doc(base+'/'+id);return d?r.set(d):r.delete()}).then(()=>{d?notes.set(id,d):notes.delete(id);return true},()=>false)
+  .then(ok=>{if(pend.get(id)===d)pend.delete(id);draw();return ok});
+ chain.set(id,p);return p}
+const fail=()=>toast('That didn’t save. Check your connection and try again.');
+const clean=d=>({folder:d.folder,text:d.text.trim(),why:d.why.trim(),due:d.due,color:d.color});
+const keepDraft=()=>{try{localStorage.setItem(KEY,JSON.stringify(read('a')))}catch{}};
+
+$('add').addEventListener('focusin',today);
+$('add').addEventListener('input',e=>{if(e.target.id==='a-due')picked=true;paint('a');keepDraft()});
+$('edit').addEventListener('input',()=>paint('e'));
+$('add').onsubmit=async e=>{e.preventDefault();if(!ready)return;const d=clean(read('a'));if(!d.text){$('a-text').focus();return}
+ if(!picked)d.due=local();if(!within(d.folder,cat))cat='';fill('a',{color:d.color,folder:folders.has(cat)?cat:''});keepDraft();$('q').value='';if(tab==='done'||tab===(link(d.text)?'ideas':'links'))tab='open';
+ const id=crypto.randomUUID();
+ if(!await save(id,{...d,at:Date.now(),pin:false,done:false})){if(!$('a-text').value){fill('a',d);keepDraft()}fail()}};
+$('edit').onsubmit=async e=>{e.preventDefault();const id=editing,o=all().find(n=>n.id===id),d=clean(read('e'));if(!d.text){$('e-text').focus();return}
+ if(!o){toast('This note was deleted on another device.');return}
+ const{id:_,...rest}=o;$('dlg').close();if(!await save(id,{...rest,...d})){openEdit(id,d);fail()}};
+$('dlg').onclose=()=>editing=null;$('e-no').onclick=()=>$('dlg').close();
+function openEdit(id,d){editing=id;fill('e',d);if(!$('dlg').open)$('dlg').showModal()}
+for(const i of['add','edit'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$(i).requestSubmit()}});
+$('q').oninput=draw;
+const openFolder=id=>{cat=id;$('q').value='';if(tab==='done')tab='open';pick.a=folders.has(id)?id:'';keepDraft();draw()};
+$('folds').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='newf')askFolder(null,openFolder,folders.has(cat)?cat:'');else openFolder(b.dataset.f)};
+for(const p of['a','e'])$(p+'-fold').onchange=e=>{const v=e.target.value;if(v==='+'){syncFolds();askFolder(null,id=>{pick[p]=id;syncFolds();if(p==='a')keepDraft()},pick[p])}else{pick[p]=v;if(p==='a')keepDraft()}};
+$('ff').onsubmit=e=>{e.preventDefault();const name=$('f-name').value.trim().replace(/\s+/g,' ');if(!name){$('f-name').focus();return}
+ const up=$('f-par').value,same=kids(up).find(f=>f.name.toLowerCase()===name.toLowerCase()&&f.id!==renaming),then=afterFolder,rid=renaming;
+ if(same&&rid){toast('There’s already a folder with that name there.');$('fdlg').close();return}
+ $('fdlg').close();if(same){then?.(same.id);return}
+ const id=rid||crypto.randomUUID();saveFolder(id,{...(folders.get(id)||{at:Date.now()}),name,parent:up});then?.(id)};
+$('f-no').onclick=()=>$('fdlg').close();
+$('ren').onclick=()=>askFolder(cat,null,par(cat));
+// notes keep the folder's id, so undoing a delete puts them all back
+$('rem').onclick=()=>{const id=cat,d=folders.get(id);if(!d)return;openFolder(par(id));saveFolder(id,null);toast(`“${d.name}” deleted. What was inside is under All notes.`,()=>saveFolder(id,d))};
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){tab=k;$('q').value='';draw()}};
+$('wall').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b||!ready)return;const n=all().find(x=>x.id===b.dataset.id);if(!n)return;
+ const{id,...d}=n,a=b.dataset.a;
+ if(a==='edit')return openEdit(id,d);
+ const back=async()=>{if(!await save(id,d))fail()};
+ const w=a==='del'?save(id,null):save(id,{...d,[a]:!d[a]});
+ if(a==='del')toast('Note deleted',back);if(a==='done'&&!d.done)toast('Moved to Done',back);
+ if(!await w)fail()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){today();draw()}});
+
+/* ---- Storage: your Google script, which writes to your Drive ----
+   Changes are kept on this device first, then sent, so notes also work offline. */
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('pad-'+k))??d}catch{return d}},
+ put=(k,v)=>{try{v==null?localStorage.removeItem('pad-'+k):localStorage.setItem('pad-'+k,JSON.stringify(v));return true}catch{return false}};
+const URL_=String(window.PAD_URL||'').trim();
+let busy=false,again=false,retry;
+const status=t=>$('sync').textContent=t;
+async function api(b){const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
+ // text/plain keeps this a simple request, which Google scripts accept from other sites
+ try{const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+function view(){const d=get('data',{notes:{},folders:{}}),m={notes:new Map(Object.entries(d.notes||{})),folders:new Map(Object.entries(d.folders||{}))};
+ for(const[k,v]of Object.entries(get('queue',{}))){const[c,id]=k.split('/');v?m[c].set(id,v):m[c].delete(id)}
+ notes=m.notes;folders=m.folders;foldersIn=ready=!!get('data',null);$('a-go').disabled=!ready;draw()}
+function queue(list){const q=get('queue',{});for(const[k,v]of list)q[k]=v;if(!put('queue',q))throw Error('storage');status('Saving to Google Drive…');clearTimeout(retry);retry=setTimeout(sync,300)}
+db={doc:p=>{const k=(p.includes('/folders/')?'folders/':'notes/')+p.split('/').pop();return{set:async d=>queue([[k,d]]),delete:async()=>queue([[k,null]])}}};
+async function sync(){
+ const token=get('token',null);if(!token)return;if(busy){again=true;return}
+ busy=true;again=false;clearTimeout(retry);let wait=60000;
+ const sent=Object.entries(get('queue',{}));
+ try{const r=await api(sent.length?{a:'save',token,ops:sent.map(([k,d])=>({c:k.split('/')[0],id:k.split('/')[1],d}))}:{a:'load',token});
+  if(get('token',null)!==token)return;
+  if(r.ok){const q=get('queue',{});for(const[k,d]of sent)if(k in q&&JSON.stringify(q[k])===JSON.stringify(d))delete q[k];
+   put('data',r.data);put('queue',q);view();
+   if(Object.keys(q).length)again=true;else status('Saved in your Google Drive')}
+  else if(r.error==='auth'){put('token',null);gate();return}
+  else{status(r.error==='drive'?'Can’t find sticky-pad-notes.json in your Drive. If it’s in the bin, restore it. New notes stay on this device until then.':r.error==='full'?'Your notes file is full. Delete some old notes.':'Google had a problem. Trying again soon.');if(!ready)say('Your notes couldn’t be loaded yet.')}
+ }catch{const n=Object.keys(get('queue',{})).length;status(n?`Offline. ${n} ${n===1?'change is':'changes are'} waiting on this device.`:'Offline. Showing the last copy of your notes.');if(!ready)say('Couldn’t reach your notes. Check your internet.');wait=15000}
+ finally{busy=false;clearTimeout(retry);if(get('token',null))retry=setTimeout(()=>{if(!document.hidden||Object.keys(get('queue',{})).length)sync()},again?300:wait)}}
+
+const ERR={login:'That username or PIN isn’t right.',user:'Choose a username.',link:'That Drive folder link didn’t work. Open the folder in Google Drive and copy its link. It must be a folder in the same Google account as the script.',short:'Use a PIN of 6 to 12 digits.',taken:'This pad already has a username and PIN. Reload the page and sign in.'},
+ NET='Couldn’t reach your Google script. Check your internet, the link in config.js, and that the script’s access is set to “Anyone”.';
+let mode='';
+async function gate(){
+ $('app').hidden=true;$('gate').hidden=false;for(const i of['g-lw','g-uw','g-pw','g-2w','g-go'])$(i).hidden=true;$('g-err').textContent='';
+ const M=t=>$('g-msg').textContent=t;
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$|^http:\/\/localhost/.test(URL_)){M('Almost there. Paste your Google script’s web app link into config.js, then reload. The link ends in /exec.');return}
+ M('Connecting to your Google Drive…');let s;
+ try{s=await api({a:'state'});if(!s.ok)throw 0}catch{M('');mode='';$('g-err').textContent=NET;$('g-go').textContent='Try again';$('g-go').hidden=false;return}
+ mode=s.ready?'login':'setup';$('g-uw').hidden=$('g-pw').hidden=$('g-go').hidden=false;$('g-2w').hidden=s.ready;$('g-lw').hidden=s.ready||s.folder;
+ $('g-pass').autocomplete=s.ready?'current-password':'new-password';$('g-go').textContent=s.ready?'Open my notes':'Set up my pad';
+ M(s.ready?'Enter your username and PIN. This device will stay signed in.':s.folder?'Choose a new username and PIN. Your notes are still in your Drive.':'Paste the link of the Google Drive folder where your notes should live, then choose a username and a PIN of at least 6 digits.')}
+$('g').onsubmit=async e=>{e.preventDefault();if(!mode)return gate();const pin=$('g-pass').value.trim(),user=$('g-user').value.trim(),E=t=>$('g-err').textContent=t;E('');
+ if(!user)return E(mode==='setup'?ERR.user:'Enter your username.');
+ if(mode==='setup'){if(!/^\d{6,12}$/.test(pin))return E(ERR.short);if(pin!==$('g-pass2').value.trim())return E('The two PINs don’t match.')}
+ $('g-go').disabled=true;let r;try{r=await api({a:mode,user,pin,link:$('g-link').value.trim()})}catch{}
+ $('g-go').disabled=false;if(!r)return E(NET);if(!r.ok)return E(r.error==='wait'?`Too many wrong tries. Try again in ${r.minutes} ${r.minutes===1?'minute':'minutes'}.`:ERR[r.error]||'Google had a problem. Please try again.');
+ $('g').reset();if(!put('token',r.token))return E('This browser is blocking storage. Turn off private mode and try again.');open_()};
+function open_(){$('gate').hidden=true;$('app').hidden=false;status('Loading from Google Drive…');view();sync()}
+$('out').onclick=async()=>{if(Object.keys(get('queue',{})).length)await sync();
+ const n=Object.keys(get('queue',{})).length;if(n){toast('Not signed out: some changes haven’t reached your Drive yet. Try again when you’re online.');return}
+ const token=get('token',null);for(const k of['token','data','queue'])put(k,null);try{localStorage.removeItem(KEY)}catch{}notes=new Map();folders=new Map();ready=false;cat='';fill('a');draw();
+ api({a:'logout',token}).catch(()=>{});gate()};
+$('imp').onclick=()=>{if(ready)$('imp-f').click()};
+$('imp-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text()),L=[];let n=0;for(const c of['folders','notes'])for(const[id,v]of Object.entries(d[c]||{}))if(/^[0-9a-f-]{36}$/.test(id)&&v&&typeof v==='object'){L.push([c+'/'+id,v]);if(c==='notes')n++}
+  if(!L.length)throw 0;queue(L);view();toast(`Imported ${n} ${n===1?'note':'notes'}.`)}catch{toast('That file isn’t a sticky pad file.')}};
+addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+addEventListener('storage',e=>{if(e.key==='pad-token')location.reload();else if(e.key==='pad-data'||e.key==='pad-queue')view()});
+
+let d0={};try{d0=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+// something shared from another app, such as YouTube, lands in the new note
+const sp=new URLSearchParams(location.search),shared=[...new Set(['title','text','url'].map(k=>sp.get(k)).filter(Boolean))].join('\n');
+if(shared){d0.text=[d0.text,shared].filter(Boolean).join('\n');history.replaceState(null,'',location.pathname)}
+fill('a',d0);fill('e');if(shared)keepDraft();
+get('token',null)?open_():gate();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
