@@ -78,6 +78,29 @@ h1{font:700 34px/1.05 Kalam,cursive;margin:0 0 14px}
 <h1>My sticky pad</h1>
 <form id="add" class="paper">
 <textarea id="a-text" aria-label="Note or link" placeholder="Write an idea or paste a link" maxlength="8000"></textarea>
+<style>
+#rec{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:10px}
+#rec button{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.ob,#r-go{border:1.5px solid var(--ink);padding:0 14px}
+#r-go.on{background:#b3170b;border-color:#b3170b;color:#fff}
+#rec svg,.play svg{width:20px;height:20px;flex:none}
+.ob{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.ob svg{width:20px;height:20px;flex:none}
+.attl{display:grid;gap:6px;margin-top:8px}.attl:empty{display:none}
+.attl div{display:flex;align-items:center;gap:10px;font-size:15px}
+.attl img{width:44px;height:44px;object-fit:cover;border-radius:3px;flex:none}
+.attl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attl button{text-decoration:underline;font-size:14px;padding:0 4px}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:12px}
+.pics button{padding:0;aspect-ratio:1;overflow:hidden;background:#ffffff80}
+.pics img{display:block;width:100%;height:100%;object-fit:cover}
+.play span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#r-x{text-decoration:underline}
+#r-t{font-variant-numeric:tabular-nums}
+#rec audio,.note audio{width:100%;height:44px;margin-top:4px}
+.play{display:flex;align-items:center;gap:10px;min-height:48px;width:100%;margin-top:12px;padding:6px 12px;background:#ffffff80;font-weight:600}
+.play:hover{background:#ffffffb8}
+</style><div id="rec" hidden><button type="button" id="r-go"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2" width="6" height="10" rx="3" fill="currentColor"/><path d="M4 9a6 6 0 0 0 12 0M10 15v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Record voice</span></button><span id="r-t" role="status"></span><button type="button" id="r-x" hidden>Remove</button><button type="button" id="a-cam" class="ob"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 6h4l1.500-2h5L14 6h4v10H2z"/><circle cx="10" cy="11" r="3"/></svg><span>Take photo</span></button><button type="button" id="a-add" class="ob"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M15 9l-5.500 5.500a3 3 0 0 1-4.300-4.300L11 4.500a2 2 0 0 1 3 3L8.500 13"/></svg><span>Add file</span></button><input type="file" id="a-shot" accept="image/*" capture="environment" hidden><input type="file" id="a-file" multiple hidden><audio id="r-a" controls hidden></audio></div><div id="a-att" class="attl"></div>
 <label class="f">What is it for?<input id="a-why" maxlength="300" placeholder="Why I'm saving this" autocomplete="off" list="whys"></label>
 <div class="two"><label class="f">Folder<select id="a-fold"></select></label><label class="f tyw">Tab<select id="a-type"></select></label><label class="f">Date<input id="a-due" type="date"></label></div>
 <div class="end"><fieldset class="sw" id="a-col" aria-label="Note colour"></fieldset><button class="go" id="a-go" disabled>Stick it</button></div>
@@ -140,6 +163,7 @@ dialog textarea{min-height:170px}
 </style>
 <dialog id="dlg" class="paper" aria-label="Edit note"><form id="edit">
 <textarea id="e-text" aria-label="Note or link" maxlength="8000"></textarea>
+<div id="e-tools" class="end" style="justify-content:flex-start;margin-top:10px"><button type="button" id="e-cam" class="ob"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 6h4l1.500-2h5L14 6h4v10H2z"/><circle cx="10" cy="11" r="3"/></svg><span>Take photo</span></button><button type="button" id="e-add" class="ob"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M15 9l-5.500 5.500a3 3 0 0 1-4.300-4.300L11 4.500a2 2 0 0 1 3 3L8.500 13"/></svg><span>Add file</span></button><input type="file" id="e-shot" accept="image/*" capture="environment" hidden><input type="file" id="e-file" multiple hidden></div><div id="e-att" class="attl"></div>
 <label class="f">What is it for?<input id="e-why" maxlength="300" autocomplete="off" list="whys"></label>
 <div class="two"><label class="f">Folder<select id="e-fold"></select></label><label class="f tyw">Tab<select id="e-type"></select></label><label class="f">Date<input id="e-due" type="date"></label></div>
 <fieldset class="sw" id="e-col" aria-label="Note colour"></fieldset>
@@ -159,6 +183,9 @@ dialog textarea{min-height:170px}
 <div id="t-rows"></div><button type="button" id="t-add">+ Add a tab</button><p id="t-err" role="alert"></p>
 <div class="end"><button type="button" id="t-no">Cancel</button><button class="go">Save tabs</button></div>
 </form></dialog>
+<style>#vdlg,#cdlg{width:min(860px,calc(100vw - 24px))}#v-in img,#c-v{display:block;max-width:100%;max-height:68vh;margin:12px auto;background:#0002}#v-in p{margin:14px 0}#vdlg b{overflow-wrap:anywhere}#vdlg a{color:inherit;font-weight:600;display:inline-flex;align-items:center;min-height:44px}</style>
+<dialog id="vdlg" class="paper" style="--c:var(--white)" aria-label="File"><b id="v-t"></b><div id="v-in"></div><div class="end"><span><a id="v-d" target="_blank" rel="noopener" hidden>Open in Google Drive</a>&ensp;<button type="button" id="v-s" style="text-decoration:underline;font-weight:600">Download</button></span><button type="button" class="go" id="v-x">Close</button></div></dialog>
+<dialog id="cdlg" class="paper" style="--c:var(--white)" aria-label="Take a photo"><b>Take a photo</b><video id="c-v" autoplay playsinline muted></video><div class="end"><button type="button" id="c-x">Cancel</button><button type="button" class="go" id="c-go">Take photo</button></div></dialog>
 <dialog id="fdlg" class="paper" aria-label="Folder name"><form id="ff">
 <label class="f">Folder name<input id="f-name" maxlength="40" autocomplete="off" placeholder="Education, Business, Recipes…"></label>
 <label class="f">Inside<select id="f-par"></select></label>
@@ -173,21 +200,24 @@ let notes=new Map(),pend=new Map(),chain=new Map(),cards=new Map(),db=null,base=
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('pad-'+k))??d}catch{return d}},
  put=(k,v)=>{try{v==null?localStorage.removeItem('pad-'+k):localStorage.setItem('pad-'+k,JSON.stringify(v));return true}catch{return false}};
 const canType=()=>!!get('acct',null)||get('v',0)>=2;
+let memo=null;// a finished recording that isn't on a note yet
+const atts={a:[],e:[]};// files on the new note and on the note being edited
 const pick={a:'',e:''},ptype={a:'',e:''};
 /* Tabs. The four built-in ones always exist; only a new name or "hidden" is saved for them.
    A note without a chosen tab is sorted by itself: your own tab's words first, then link or plain text. */
-const B0='00000000-0000-4000-8000-00000000000',OPEN=B0+1,LINKS=B0+2,TEXT=B0+3,DONE=B0+4,
- BASE={[OPEN]:'To check out',[TEXT]:'Ideas',[LINKS]:'Links',[DONE]:'Done'};
+const B0='00000000-0000-4000-8000-00000000000',OPEN=B0+1,LINKS=B0+2,TEXT=B0+3,DONE=B0+4,VOICE=B0+5,FILES=B0+6,
+ BASE={[OPEN]:'To check out',[TEXT]:'Ideas',[LINKS]:'Links',[VOICE]:'Voice',[FILES]:'Files',[DONE]:'Done'};
 let types=new Map();
 const tname=id=>String(types.get(id)?.name||BASE[id]||''),
- shown=id=>id===OPEN||id===DONE||(id in BASE||types.has(id))&&!types.get(id)?.hidden,
+ canRec=()=>!!get('acct',null),
+ shown=id=>(id!==VOICE&&id!==FILES||canRec())&&(id===OPEN||id===DONE||(id in BASE||types.has(id))&&!types.get(id)?.hidden),
  own=()=>[...types].filter(([id])=>!(id in BASE)).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).map(([id,d])=>({id,...d})),
- kinds=()=>[TEXT,LINKS].filter(shown).concat(own().map(t=>t.id)),
+ kinds=()=>[TEXT,LINKS,VOICE,FILES].filter(shown).concat(own().map(t=>t.id)),
  words=t=>String(t.match||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
 const typeOf=n=>{if(n.type&&n.type!==OPEN&&n.type!==DONE&&shown(n.type))return n.type;const x=String(n.text||'').toLowerCase(),
- m=own().find(t=>words(t).some(w=>x.includes(w)));if(m)return m.id;const id=link(n.text)?LINKS:TEXT;return shown(id)?id:''};
+ m=own().find(t=>words(t).some(w=>x.includes(w)));if(m)return m.id;const id=n.audio&&shown(VOICE)?VOICE:n.files?.length&&shown(FILES)?FILES:link(n.text)?LINKS:TEXT;return shown(id)?id:''};
 const syncTypes=()=>{for(const e of document.querySelectorAll('.tyw'))e.hidden=!canType();
- for(const p of['a','e']){const x=$(p+'-type'),text=$(p+'-text').value,au=typeOf({text}),L=[['',text.trim()&&au?`Automatic (${tname(au)})`:'Automatic'],...kinds().map(i=>[i,tname(i)])],k=JSON.stringify(L);
+ for(const p of['a','e']){const x=$(p+'-type'),text=$(p+'-text').value,audio=p==='a'?memo:all().find(n=>n.id===editing)?.audio,files=atts[p],au=typeOf({text,audio,files}),L=[['',(text.trim()||audio||files.length)&&au?`Automatic (${tname(au)})`:'Automatic'],...kinds().map(i=>[i,tname(i)])],k=JSON.stringify(L);
   if(x.dataset.k!==k){x.dataset.k=k;x.replaceChildren(...L.map(([v,t])=>{const o=el('option','',t);o.value=v;return o}))}
   x.value=shown(ptype[p])&&ptype[p]?ptype[p]:''}};
 for(const p of['a','e'])$(p+'-col').innerHTML=COL.map(c=>`<label style="--c:var(--${c})"><input type="radio" name="${p}c" value="${c}" aria-label="${c}"></label>`).join('');
@@ -225,6 +255,12 @@ const toast=(t,undo)=>{clearTimeout(toastT);$('toast').hidden=false;$('toast').f
 const PLAY='<svg viewBox="0 0 32 24" aria-hidden="true"><rect width="32" height="24" rx="6" fill="#e0261b"/><path d="M13 7v10l8-5z" fill="#fff"/></svg>',
  GO='<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M10 6h12v12M22 6 9 19" fill="none" stroke="#1d2322" stroke-width="2.4"/></svg>';
 const FOLD='<svg viewBox="0 0 17 14" aria-hidden="true"><path d="M0 2a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2z" fill="#1d2322"/></svg>';
+const DOC='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4z M12 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+ size=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round((+b||0)/1024))+' KB',thumb=x=>/^data:image\/jpeg;base64,/.test(x?.thumb)?x.thumb:'';
+const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+function player(a){const b=el('button','play');b.type='button';b.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l12-7z" fill="currentColor"/></svg>';const t=el('span','','Play voice memo · '+clock(+a.dur||0));b.append(t);
+ b.onclick=async()=>{b.disabled=true;t.textContent='Loading…';try{const blob=await getAudio(a),x=el('audio');x.controls=true;x.src=URL.createObjectURL(blob);b.replaceWith(x);x.play().catch(()=>{})}
+  catch(e){b.disabled=false;t.textContent='Play voice memo · '+clock(+a.dur||0);toast(e?.g==='gauth'?'Press Sync now, then play it again.':e?.g==='none'?'This recording isn’t in your Drive yet. It may still be uploading from the other device.':'The recording didn’t load. Check your internet and try again.')}};return b}
 function card(n){
  const e=el('article','note paper'+(n.pin?' pin':'')+(n.done?' done':'')),l=link(n.text);
  e.style.setProperty('--c',`var(--${COL.includes(n.color)?n.color:'yellow'})`);
@@ -232,6 +268,9 @@ function card(n){
  const fo=path(n.folder);if(fo){const p=el('p','fold');p.innerHTML=FOLD;p.append(el('span','',fo));e.append(p)}
  if(text)e.append(el('p','t',text));
  if(l){const yt=/(^|\.)(youtube\.com|youtu\.be)$/.test(l.host),a=el('a');a.href=l.href;a.target='_blank';a.rel='noopener';a.title=l.href;a.innerHTML=yt?PLAY:GO;a.append(el('span','',yt?'Watch on YouTube':'Open '+l.host));e.append(a)}
+ if(n.audio?.id)e.append(player(n.audio));
+ if(Array.isArray(n.files)&&n.files.length){const P=el('div','pics');for(const x of n.files){const b=el('button');b.type='button';b.onclick=()=>viewFile(x);
+  if(thumb(x)){const i=el('img');i.src=thumb(x);i.alt=x.name;b.append(i);P.append(b)}else{b.className='play';b.innerHTML=DOC;b.append(el('span','',x.name+' · '+size(x.size)));e.append(b)}}if(P.children.length)e.append(P)}
  if(n.why){const p=el('p','why');p.append(el('b','','For: '),String(n.why));e.append(p)}
  const ty=typeOf(n),m=el('p','meta',(ty?tname(ty)+' · ':'')+'Saved '+nice(new Date(+n.at||0)));
  if(n.due&&!n.done&&!sameDay(n)){const t=local(),d=new Date(n.due+'T00:00');m.append(' · ',el('span',n.due<=t?'late':'',n.due===t?'Check out today':n.due<t?'Was due '+nice(d):'Check out '+nice(d)))}
@@ -292,15 +331,15 @@ const keepDraft=()=>{try{localStorage.setItem(KEY,JSON.stringify(read('a')))}cat
 $('add').addEventListener('focusin',today);
 $('add').addEventListener('input',e=>{if(e.target.id==='a-due')picked=true;paint('a');if(e.target.id!=='a-type')syncTypes();keepDraft()});
 $('edit').addEventListener('input',e=>{paint('e');if(e.target.id!=='e-type')syncTypes()});
-$('add').onsubmit=async e=>{e.preventDefault();if(!ready)return;const d=clean(read('a'));if(!d.text){$('a-text').focus();return}
- if(!picked)d.due=local();if(!within(d.folder,cat))cat='';fill('a',{color:d.color,folder:folders.has(cat)?cat:'',type:types.has(tab)&&!(tab in BASE)?tab:''});keepDraft();$('q').value='';if(tab!==OPEN&&tab!==typeOf(d)){tab=OPEN;ptype.a=''}
+$('add').onsubmit=async e=>{e.preventDefault();if(!ready)return;if(recorder){toast('Stop the recording first.');return}const d=clean(read('a')),mm=memo,ff=atts.a;if(!d.text&&!mm&&!ff.length){$('a-text').focus();return}
+ if(mm)d.audio={id:mm.id,dur:mm.dur,type:mm.type};if(ff.length)d.files=ff;setMemo(null);setAtts('a',[]);if(!picked)d.due=local();if(!within(d.folder,cat))cat='';fill('a',{color:d.color,folder:folders.has(cat)?cat:'',type:types.has(tab)&&!(tab in BASE)?tab:''});keepDraft();$('q').value='';if(tab!==OPEN&&tab!==typeOf(d)){tab=OPEN;ptype.a=''}
  const id=crypto.randomUUID();
- if(!await save(id,{...d,at:Date.now(),pin:false,done:false})){if(!$('a-text').value){fill('a',d);keepDraft()}fail()}};
-$('edit').onsubmit=async e=>{e.preventDefault();const id=editing,o=all().find(n=>n.id===id),d=clean(read('e'));if(!d.text){$('e-text').focus();return}
+ if(!await save(id,{...d,at:Date.now(),pin:false,done:false})){if(!$('a-text').value){fill('a',d);keepDraft()}if(mm)setMemo(mm);if(ff.length)setAtts('a',ff);fail()}};
+$('edit').onsubmit=async e=>{e.preventDefault();const id=editing,o=all().find(n=>n.id===id),d=clean(read('e'));if(o&&(o.files||atts.e.length))d.files=atts.e;if(!d.text&&!o?.audio&&!d.files?.length){$('e-text').focus();return}
  if(!o){toast('This note was deleted on another device.');return}
- const{id:_,...rest}=o;$('dlg').close();if(!await save(id,{...rest,...d})){openEdit(id,d);fail()}};
+ const{id:_,...rest}=o,gone=(o.files||[]).filter(x=>!d.files?.some(y=>y.id===x.id));toBin(gone);$('dlg').close();if(!await save(id,{...rest,...d})){openEdit(id,d);fail()}};
 $('dlg').onclose=()=>editing=null;$('e-no').onclick=()=>$('dlg').close();
-function openEdit(id,d){editing=id;fill('e',d);if(!$('dlg').open)$('dlg').showModal()}
+function openEdit(id,d){editing=id;$('e-tools').hidden=!canRec();setAtts('e',Array.isArray(d.files)?d.files:[]);fill('e',d);if(!$('dlg').open)$('dlg').showModal()}
 for(const i of['add','edit'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$(i).requestSubmit()}});
 $('q').oninput=draw;
 const openFolder=id=>{cat=id;$('q').value='';if(tab===DONE)tab=OPEN;pick.a=folders.has(id)?id:'';keepDraft();draw()};
@@ -323,11 +362,11 @@ function tabRow(id,d={}){const r=el('div'),base=id in BASE,fixed=id===OPEN||id==
  if(!fixed){const b=el('button','',base?(d.hidden?'Show':'Hide'):'Delete');b.type='button';r.classList.toggle('off',!!d.hidden);
   b.onclick=()=>{if(base)b.textContent=r.classList.toggle('off')?'Show':'Hide';else r.remove()};top.append(b)}
  r.append(top);
- if(base)r.append(el('small','',{[OPEN]:'Everything that isn’t done yet',[TEXT]:'Automatic: notes with only text',[LINKS]:'Automatic: notes with a link',[DONE]:'Notes you marked as done'}[id]));
+ if(base)r.append(el('small','',{[OPEN]:'Everything that isn’t done yet',[TEXT]:'Automatic: notes with only text',[LINKS]:'Automatic: notes with a link',[VOICE]:'Automatic: voice memos',[FILES]:'Automatic: notes with a photo or file',[DONE]:'Notes you marked as done'}[id]));
  else{const l=el('label','f','Add notes automatically when they contain (optional)'),m=el('input','m');m.value=d.match||'';m.maxLength=200;m.placeholder='youtube, instagram';l.append(m);r.append(l)}
  return r}
 function editTabs(){if(!ready)return;if(!canType()){toast('To edit tabs on your username and PIN pad, paste the latest Code.txt into your Google script and deploy a new version.');return}
- $('t-err').textContent='';$('t-rows').replaceChildren(...[OPEN,TEXT,LINKS].map(i=>tabRow(i,types.get(i))),...own().map(t=>tabRow(t.id,t)),tabRow(DONE,types.get(DONE)));$('tdlg').showModal()}
+ $('t-err').textContent='';$('t-rows').replaceChildren(...[OPEN,TEXT,LINKS,...(canRec()?[VOICE,FILES]:[])].map(i=>tabRow(i,types.get(i))),...own().map(t=>tabRow(t.id,t)),tabRow(DONE,types.get(DONE)));$('tdlg').showModal()}
 $('t-add').onclick=()=>{const r=tabRow(crypto.randomUUID());$('t-rows').insertBefore(r,$('t-rows').lastElementChild);r.querySelector('input').focus()};
 $('t-no').onclick=()=>$('tdlg').close();
 $('tf').onsubmit=e=>{e.preventDefault();const L=[],seen=new Set(),keep=new Set(),now=Date.now();let i=0;
@@ -342,7 +381,7 @@ $('wall').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b||!ready)r
  if(a==='edit')return openEdit(id,d);
  const back=async()=>{if(!await save(id,d))fail()};
  const w=a==='del'?save(id,null):save(id,{...d,[a]:!d[a]});
- if(a==='del')toast('Note deleted',back);if(a==='done'&&!d.done)toast(`Moved to ${tname(DONE)}`,back);
+ if(a==='del'){toBin([d.audio,...(d.files||[])]);toast('Note deleted',back)}if(a==='done'&&!d.done)toast(`Moved to ${tname(DONE)}`,back);
  if(!await w)fail()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){today();draw()}});
 
@@ -365,9 +404,9 @@ db={doc:p=>{const k=(p.includes('/folders/')?'folders/':'notes/')+p.split('/').p
 /* ---- Google sign-in: the notes file lives in the person's own Drive ----
    The browser talks to Drive directly; nothing passes through the site's owner. */
 const SCOPE='https://www.googleapis.com/auth/drive.file',live=()=>{const t=get('gt',null);return t&&t.exp>Date.now()?t.t:null};
-async function drive(p,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
- try{const r=await fetch('https://www.googleapis.com'+p,{cache:'no-store',...o,signal:c.signal,headers:{Authorization:'Bearer '+live(),...(o.body?{'Content-Type':'application/json'}:{})}});
-  if(!r.ok)throw{g:r.status===401?'gauth':r.status===404?'drive':'server'};return await r.text()}finally{clearTimeout(t)}}
+async function drive(p,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),o.ms||40000);
+ try{const r=await fetch('https://www.googleapis.com'+p,{cache:'no-store',...o,signal:c.signal,headers:{Authorization:'Bearer '+live(),...(o.body?{'Content-Type':o.mime||'application/json'}:{})}});
+  if(!r.ok)throw{g:r.status===401?'gauth':r.status===404?'drive':'server'};return await(o.blob?r.blob():r.text())}finally{clearTimeout(t)}}
 const J=async(p,o)=>JSON.parse(await drive(p,o));
 async function findFile(){
  const q=x=>'/drive/v3/files?orderBy=createdTime&fields=files(id)&q='+encodeURIComponent(`appProperties has { key='stickypad' and value='${x}' }`),has=async(x,bin)=>(await J(q(x)+encodeURIComponent(` and trashed=${bin}`))).files[0]?.id;
@@ -391,6 +430,89 @@ async function gsync(sent){
    put('rev',w.headRevisionId);return{ok:true,data}}
   return{error:'server'}
  }catch(e){if(e?.g){if(e.g==='gauth')put('gt',null);return{error:e.g}}throw e}}
+/* ---- Voice memos: kept on this device (IndexedDB) until they are in the person's Drive ---- */
+const store=(m,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('sticky-pad',1);o.onupgradeneeded=()=>o.result.createObjectStore('audio',{keyPath:'id'});o.onerror=()=>no(o.error);
+ o.onsuccess=()=>{const db=o.result,t=db.transaction('audio',m),q=fn(t.objectStore('audio'));t.oncomplete=()=>{db.close();ok(q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}});
+const aPut=x=>store('readwrite',s=>s.put(x)),aGet=id=>store('readonly',s=>s.get(id)),aDel=id=>store('readwrite',s=>s.delete(id)),aAll=()=>store('readonly',s=>s.getAll());
+const inDrive=async id=>(await J('/drive/v3/files?fields=files(id)&q='+encodeURIComponent(`appProperties has { key='pad_file' and value='${id}' } and trashed=false`))).files[0]?.id;
+const usedIds=()=>new Set([...notes.values()].flatMap(n=>[n.audio?.id,...(Array.isArray(n.files)?n.files.map(x=>x.id):[])]).filter(Boolean));
+async function getAudio(a){const x=await aGet(a.id).catch(()=>null);if(x)return new Blob([x.buf],{type:x.type});
+ if(!/^[0-9a-f-]{36}$/.test(a.id))throw{g:'none'};if(!live())throw{g:'gauth'};const id=await inDrive(a.id);if(!id)throw{g:'none'};
+ const b=await drive(`/drive/v3/files/${id}?alt=media`,{blob:true,ms:120000});if(!b.size)throw{g:'none'};return new Blob([b],{type:a.type})}
+const toBin=L=>{L=L.filter(Boolean);if(L.length)put('bin',[...get('bin',[]),...L.map(x=>({id:x.id,t:Date.now()}))])};
+const waiting=async()=>{const u=usedIds();return(await aAll().catch(()=>[])).filter(x=>!x.sent&&u.has(x.id)).length};
+const saved=()=>status(`Saved in Google Drive (${get('acct',null)?.email})`);
+let pushing=false,pushT;
+async function push(){if(pushing||!live())return;pushing=true;clearTimeout(pushT);const who=me();let bad=false;
+ try{
+ for(const b of get('bin',[])){if(Date.now()-b.t<15000)continue;// time to press Undo
+  if(!usedIds().has(b.id)){const id=await inDrive(b.id);if(id)await drive('/drive/v3/files/'+id,{method:'PATCH',body:'{"trashed":true}'});await aDel(b.id)}
+  put('bin',get('bin',[]).filter(x=>x.id!==b.id))}
+ for(const x of (await aAll()).filter(x=>!x.sent)){
+  if(!usedIds().has(x.id)){if(Date.now()-x.at>864e5&&memo?.id!==x.id&&![...atts.a,...atts.e].some(y=>y.id===x.id))await aDel(x.id);continue}
+  const mime=(x.type||'').split(';')[0]||'application/octet-stream';let id=await inDrive(x.id);
+  if(!id){const d=new Date(x.at),n=x.name||`Voice memo ${local(d)} ${String(d.getHours()).padStart(2,'0')}.${String(d.getMinutes()).padStart(2,'0')}.${/mp4/.test(x.type)?'m4a':'webm'}`;
+   id=(await J('/drive/v3/files?fields=id',{method:'POST',body:JSON.stringify({name:n,mimeType:mime,...(get('dir',null)?{parents:[get('dir')]}:{}),appProperties:{pad_file:x.id}})})).id}
+  await drive(`/upload/drive/v3/files/${id}?uploadType=media&fields=id`,{method:'PATCH',body:new Blob([x.buf]),mime,ms:600000});
+  if(me()!==who)return;await aPut({...x,sent:1})}
+ // keep only the 20 newest uploaded files on the device
+ for(const x of (await aAll()).filter(x=>x.sent).sort((a,b)=>b.at-a.at).slice(20))await aDel(x.id)
+ }catch{bad=true}finally{pushing=false}
+ if(me()!==who)return;const n=await waiting();if(!n)return saved();
+ if(bad)status(`${n} ${n===1?'file is':'files are'} waiting to upload to your Drive.`);pushT=setTimeout(push,bad?15000:300)}
+
+/* ---- Photos and documents ---- */
+const MAXF=25*1048576;
+function setAtts(p,L){atts[p]=L;if(p==='a')put('atts',L.length?L:null);
+ $(p+'-att').replaceChildren(...L.map(x=>{const r=el('div'),b=el('button','','Remove');b.type='button';b.setAttribute('aria-label','Remove '+x.name);b.onclick=()=>setAtts(p,atts[p].filter(y=>y.id!==x.id));if(thumb(x)){const i=el('img');i.src=thumb(x);i.alt='';r.append(i)}r.append(el('span','',`${x.name} · ${size(x.size)}`),b);return r}));syncTypes()}
+async function small(f){try{const b=await createImageBitmap(f),k=Math.min(1,240/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,b.width*k);c.height=Math.max(1,b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.55)}catch{return''}}
+async function addFiles(p,files){for(const f of files){
+  if(atts[p].length>=10){toast('A note can hold up to 10 files.');break}
+  if(f.size>MAXF){toast(`“${f.name}” is over 25 MB. Put it in Drive and paste its link instead.`);continue}
+  if(!f.size){toast(`“${f.name}” is empty.`);continue}
+  const id=crypto.randomUUID(),type=f.type||'application/octet-stream',name=(f.name||'File').slice(0,150);
+  try{await aPut({id,buf:await f.arrayBuffer(),type,name,at:Date.now(),sent:0})}catch{toast('There’s no room on this device to add that file.');continue}
+  const t=/^image\//.test(type)?await small(f):'';setAtts(p,[...atts[p],{id,name,type,size:f.size,...(t?{thumb:t}:{})}])}}
+let camFor='a',cam=null;
+const camOff=()=>{cam?.getTracks().forEach(t=>t.stop());cam=null;$('c-v').srcObject=null};
+for(const p of['a','e']){
+ $(p+'-add').onclick=()=>$(p+'-file').click();
+ for(const i of['-file','-shot'])$(p+i).onchange=e=>{const L=[...e.target.files];e.target.value='';addFiles(p,i==='-shot'?L.map(f=>new File([f],shotName(f.name.split('.').pop()),{type:f.type})):L)};
+ // phones open their own camera app; computers use the webcam
+ $(p+'-cam').onclick=async()=>{if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia)return $(p+'-shot').click();
+  try{cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080}}})}catch(e){return toast(e.name==='NotFoundError'?'No camera was found. Use Add file instead.':'The pad needs your camera to take a photo. Allow it in your browser’s site settings, then try again.')}
+  camFor=p;$('c-v').srcObject=cam;$('cdlg').showModal()}}
+const shotName=x=>{const d=new Date();return`Photo ${local(d)} ${[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join('.')}.${/^[a-z]{3,4}$/i.test(x)?x:'jpg'}`};
+$('c-go').onclick=()=>{const v=$('c-v');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>{$('cdlg').close();if(b)addFiles(camFor,[new File([b],shotName('jpg'),{type:'image/jpeg'})])},'image/jpeg',.88)};
+$('c-x').onclick=()=>$('cdlg').close();$('cdlg').onclose=camOff;
+for(const[f,p]of[['add','a'],['edit','e']]){
+ $(f).addEventListener('paste',e=>{const L=[...(e.clipboardData?.files||[])];if(L.length&&canRec()){e.preventDefault();addFiles(p,L)}});
+ $(f).addEventListener('dragover',e=>{if(canRec()&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+ $(f).addEventListener('drop',e=>{if(canRec()&&e.dataTransfer.files.length){e.preventDefault();addFiles(p,[...e.dataTransfer.files])}})}
+let vUrl='',vNow=null;
+const why=e=>e?.g==='gauth'?'Close this, press Sync now, then open it again.':e?.g==='none'?'This file isn’t in your Drive. It may still be uploading from the other device.':'The file didn’t load. Check your internet and try again.';
+async function viewFile(x){vNow=x;const I=$('v-in'),mine=()=>vNow===x&&$('vdlg').open;$('v-t').textContent=x.name;$('v-d').hidden=true;I.replaceChildren(el('p','',/^image\//.test(x.type)?'Loading…':size(x.size)));$('vdlg').showModal();
+ if(live())inDrive(x.id).then(id=>{if(id&&mine()){$('v-d').href='https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';$('v-d').hidden=false}}).catch(()=>{});
+ if(/^image\//.test(x.type))try{const b=await getAudio(x);if(!mine())return;vUrl=URL.createObjectURL(b);const i=el('img');i.alt=x.name;i.onerror=()=>I.replaceChildren(el('p','','This browser can’t show this kind of image. Download it or open it in Google Drive.'));i.src=vUrl;I.replaceChildren(i)}catch(e){if(mine())I.replaceChildren(el('p','',why(e)))}}
+$('v-s').onclick=async()=>{const x=vNow;$('v-s').disabled=true;try{const b=await getAudio(x),a=el('a');a.href=URL.createObjectURL(b);a.download=x.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}catch(e){$('v-in').replaceChildren(el('p','',why(e)))}finally{$('v-s').disabled=false}};
+$('v-x').onclick=()=>$('vdlg').close();$('vdlg').onclose=()=>{vNow=null;if(vUrl){URL.revokeObjectURL(vUrl);vUrl=''}$('v-in').replaceChildren()};
+let recorder=null,recTimer,discard=false;const MAX=600;
+function setMemo(m){memo=m;put('memo',m);const a=$('r-a');if(a.src){URL.revokeObjectURL(a.src);a.removeAttribute('src')}a.hidden=$('r-x').hidden=!m;$('r-go').hidden=!!m;$('r-t').textContent='';
+ if(m)aGet(m.id).then(x=>{if(x)a.src=URL.createObjectURL(new Blob([x.buf],{type:x.type}));else setMemo(null)}).catch(()=>setMemo(null));syncTypes()}
+$('r-x').onclick=()=>{const m=memo;setMemo(null);if(m)aDel(m.id).catch(()=>{})};
+$('r-go').onclick=async()=>{if(recorder){recorder.state!=='inactive'&&recorder.stop();return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('This browser can’t record audio. Try Chrome, Edge or Safari.');
+ $('r-go').disabled=true;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(e.name==='NotFoundError'?'No microphone was found.':'The pad needs your microphone to record. Allow it in your browser’s site settings, then try again.');return}finally{$('r-go').disabled=false}
+ // mp4 first: it plays on the widest range of phones
+ const type=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'',parts=[],id=crypto.randomUUID(),at=Date.now();let R;discard=false;
+ try{R=new MediaRecorder(st,{...(type?{mimeType:type}:{}),audioBitsPerSecond:32000});R.start(1000)}catch{st.getTracks().forEach(t=>t.stop());return toast('Recording didn’t start. Close other apps using the microphone and try again.')}
+ recorder=R;const show=on=>{$('r-go').classList.toggle('on',on);$('r-go').querySelector('span').textContent=on?'Stop':'Record voice'};show(true);
+ const secs=()=>(Date.now()-at)/1000,tick=()=>{$('r-t').textContent=clock(secs())+' of 10:00';if(secs()>=MAX&&R.state!=='inactive')R.stop()};tick();recTimer=setInterval(tick,500);
+ R.ondataavailable=e=>e.data.size&&parts.push(e.data);
+ R.onstop=async()=>{const dur=Math.max(1,Math.round(secs()));clearInterval(recTimer);st.getTracks().forEach(t=>t.stop());recorder=null;show(false);$('r-t').textContent='';if(discard)return;
+  const b=new Blob(parts,{type:R.mimeType||type||'audio/webm'});if(!b.size)return toast('Nothing was recorded. Check your microphone.');
+  try{await aPut({id,buf:await b.arrayBuffer(),type:b.type,dur,at,sent:0});setMemo({id,dur,type:b.type})}catch{toast('There’s no room on this device to keep the recording.')}}};
+
 if(CLIENT){const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.async=true;document.head.append(x)}
 // opens Google's window, so call it only from a tap or click
 function google_(){
@@ -418,10 +540,10 @@ async function sync(){
  const sent=Object.entries(get('queue',{}));
  try{const r=get('acct',null)?await gsync(sent):await api(sent.length?{a:'save',token,ops:sent.map(([k,d])=>({c:k.split('/')[0],id:k.split('/')[1],d}))}:{a:'load',token});
   if(me()!==token)return;
-  $('again').hidden=r.error!=='gauth';const dir=get('acct',null)&&get('dir',null);$('dl').hidden=!dir;if(dir)$('dl').href='https://drive.google.com/drive/folders/'+encodeURIComponent(dir);
+  let left=0;$('again').hidden=r.error!=='gauth';const dir=get('acct',null)&&get('dir',null);$('dl').hidden=!dir;if(dir)$('dl').href='https://drive.google.com/drive/folders/'+encodeURIComponent(dir);
   if(r.ok){const q=get('queue',{});for(const[k,d]of sent)if(k in q&&JSON.stringify(q[k])===JSON.stringify(d))delete q[k];
-   put('data',r.data);put('v',r.v||0);put('queue',q);view();
-   if(Object.keys(q).length)again=true;else status(get('acct',null)?`Saved in Google Drive (${get('acct').email})`:'Saved in your Google Drive')}
+   put('data',r.data);put('v',r.v||0);put('queue',q);view();if(get('acct',null)){left=await waiting();if(me()!==token)return;push()}
+   if(Object.keys(q).length)again=true;else if(left)status(`Uploading ${left} ${left===1?'file':'files'} to your Drive…`);else status(get('acct',null)?`Saved in Google Drive (${get('acct').email})`:'Saved in your Google Drive')}
   else if(r.error==='gauth'){const n=sent.length;status(n?`${n} ${n===1?'change is':'changes are'} waiting on this device. Press Sync now to send to your Drive.`:'Press Sync now to get notes from your other devices.');if(!ready)say('Press Sync now to load your notes.')}
   else if(r.error==='auth'){put('token',null);usePin=true;gate();return}
   else{status(r.error==='drive'?'Can’t find sticky-pad-notes.json in your Drive. If it’s in the bin, restore it. New notes stay on this device until then.':r.error==='full'?'Your notes file is full. Delete some old notes.':'Google had a problem. Trying again soon.');if(!ready)say('Your notes couldn’t be loaded yet.')}
@@ -447,10 +569,10 @@ $('g').onsubmit=async e=>{e.preventDefault();if(!mode)return gate();const pin=$(
  $('g-go').disabled=true;let r;try{r=await api({a:mode,user,pin,link:$('g-link').value.trim()})}catch{}
  $('g-go').disabled=false;if(!r)return E(NET);if(!r.ok)return E(r.error==='wait'?`Too many wrong tries. Try again in ${r.minutes} ${r.minutes===1?'minute':'minutes'}.`:ERR[r.error]||'Google had a problem. Please try again.');
  $('g').reset();if(!put('token',r.token))return E('This browser is blocking storage. Turn off private mode and try again.');open_()};
-function open_(){$('gate').hidden=true;$('app').hidden=false;status('Loading from Google Drive…');view();sync()}
+function open_(){$('rec').hidden=!canRec();if(canRec()){setMemo(get('memo',null));setAtts('a',get('atts',null)||[])}$('gate').hidden=true;$('app').hidden=false;status('Loading from Google Drive…');view();sync()}
 $('out').onclick=async()=>{if(Object.keys(get('queue',{})).length)await sync();
- const n=Object.keys(get('queue',{})).length;if(n){toast('Not signed out: some changes haven’t reached your Drive yet. Wait for them to sync, or press Sync now, then try again.');return}
- const token=get('token',null);clearTimeout(retry);for(const k of['token','data','queue','acct','gt','file','dir','rev','v'])put(k,null);usePin=!CLIENT;$('again').hidden=$('dl').hidden=true;try{localStorage.removeItem(KEY)}catch{}notes=new Map();folders=new Map();types=new Map();tab=OPEN;ready=false;cat='';fill('a');draw();
+ const wait=get('acct',null)?await waiting():0,n=Object.keys(get('queue',{})).length+wait;if(n){toast('Not signed out: some changes haven’t reached your Drive yet. Wait for them to sync, or press Sync now, then try again.');return}
+ const token=get('token',null);clearTimeout(retry);for(const k of['token','data','queue','acct','gt','file','dir','rev','v','memo','bin','atts'])put(k,null);if(recorder){discard=true;recorder.stop()}setMemo(null);setAtts('a',[]);clearTimeout(pushT);store('readwrite',s=>s.clear()).catch(()=>{});usePin=!CLIENT;$('again').hidden=$('dl').hidden=true;try{localStorage.removeItem(KEY)}catch{}notes=new Map();folders=new Map();types=new Map();tab=OPEN;ready=false;cat='';fill('a');draw();
  if(token)api({a:'logout',token}).catch(()=>{});gate()};
 $('imp').onclick=()=>{if(ready)$('imp-f').click()};
 $('imp-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
