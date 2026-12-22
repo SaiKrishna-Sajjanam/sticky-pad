@@ -49,17 +49,30 @@ h1{font:700 34px/1.05 Kalam,cursive;margin:0 0 14px}
 #gate p{margin:0 0 6px}
 #g-err{color:#9c1408;font-weight:600;margin-top:12px!important}
 #g-go{margin-top:20px}
+#gg{padding:20px}
+#gg .lead{font:400 20px/1.4 Kalam,cursive}
+#g-in{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:20px 0 4px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-weight:600}
+#g-in svg{width:20px;height:20px;flex:none}
+#gg small{display:block;font-size:14px;margin-top:12px}#gg small a{color:inherit}
+#gg-err{color:#9c1408;font-weight:600}
+.swap{color:var(--dim);text-decoration:underline;margin-top:12px;padding:0}
+#foot a{color:var(--dim);display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+#foot #again{background:var(--yellow);color:#1d2322;font-weight:600;text-decoration:none;padding:0 16px}
 #foot{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;margin-top:36px;border-top:1px solid var(--line);padding-top:8px;color:var(--dim);font-size:15px}
 #foot button{color:var(--dim);text-decoration:underline;padding:0 4px}
 #sync{flex:1 1 200px;margin:0}
 </style>
 <div id="gate" hidden><h1>My sticky pad</h1>
+<div id="gg" class="paper" hidden><p class="lead">Save ideas and links, note what they’re for, and find them on any device.</p>
+<p>Sign in with Google and your notes are kept in your own Google Drive, in a folder called Sticky pad.</p>
+<button id="g-in"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+<p id="gg-err" role="alert"></p><small>This site can only open files it creates itself, not the rest of your Drive. <a href="privacy.html">Privacy</a></small></div>
 <form id="g" class="paper"><p id="g-msg"></p>
 <label class="f" id="g-lw">Google Drive folder link<input id="g-link" type="url" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…"></label>
 <label class="f" id="g-uw">Username<input id="g-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"></label>
 <label class="f" id="g-pw">PIN<input id="g-pass" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password"></label>
 <label class="f" id="g-2w">PIN again<input id="g-pass2" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></label>
-<p id="g-err" role="alert"></p><button class="go" id="g-go">Open my notes</button></form></div>
+<p id="g-err" role="alert"></p><button class="go" id="g-go">Open my notes</button></form><button id="swap" class="swap" hidden></button></div>
 <main id="app" hidden>
 <div class="side">
 <h1>My sticky pad</h1>
@@ -115,7 +128,7 @@ h1{font:700 34px/1.05 Kalam,cursive;margin:0 0 14px}
 <div id="tools" hidden><button id="ren">Rename or move folder</button><button id="rem">Delete folder</button></div>
 <div id="wall"></div>
 <div id="none" hidden><b></b><span></span></div>
-<div id="foot"><p id="sync" role="status"></p><button id="imp">Import notes</button><button id="out">Sign out</button><input id="imp-f" type="file" accept=".json,application/json" hidden></div>
+<div id="foot"><p id="sync" role="status"></p><button id="again" hidden>Sync now</button><a id="dl" target="_blank" rel="noopener" hidden>Open Drive folder</a><button id="exp">Export notes</button><button id="imp">Import notes</button><button id="out">Sign out</button><input id="imp-f" type="file" accept=".json,application/json" hidden></div>
 </section>
 </main>
 <style>
@@ -281,7 +294,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){today();d
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('pad-'+k))??d}catch{return d}},
  put=(k,v)=>{try{v==null?localStorage.removeItem('pad-'+k):localStorage.setItem('pad-'+k,JSON.stringify(v));return true}catch{return false}};
 const URL_=String(window.PAD_URL||'').trim();
-let busy=false,again=false,retry;
+const CLIENT=String(window.GOOGLE_CLIENT_ID||'').trim();
+let busy=false,again=false,retry,usePin=!CLIENT,asked=false;
+// who is signed in here: a Google account, or a username and PIN device key
+const me=()=>get('acct',null)?.id||get('token',null);
 const status=t=>$('sync').textContent=t;
 async function api(b){const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
  // text/plain keeps this a simple request, which Google scripts accept from other sites
@@ -291,25 +307,78 @@ function view(){const d=get('data',{notes:{},folders:{}}),m={notes:new Map(Objec
  notes=m.notes;folders=m.folders;foldersIn=ready=!!get('data',null);$('a-go').disabled=!ready;draw()}
 function queue(list){const q=get('queue',{});for(const[k,v]of list)q[k]=v;if(!put('queue',q))throw Error('storage');status('Saving to Google Drive…');clearTimeout(retry);retry=setTimeout(sync,300)}
 db={doc:p=>{const k=(p.includes('/folders/')?'folders/':'notes/')+p.split('/').pop();return{set:async d=>queue([[k,d]]),delete:async()=>queue([[k,null]])}}};
+/* ---- Google sign-in: the notes file lives in the person's own Drive ----
+   The browser talks to Drive directly; nothing passes through the site's owner. */
+const SCOPE='https://www.googleapis.com/auth/drive.file',live=()=>{const t=get('gt',null);return t&&t.exp>Date.now()?t.t:null};
+async function drive(p,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
+ try{const r=await fetch('https://www.googleapis.com'+p,{cache:'no-store',...o,signal:c.signal,headers:{Authorization:'Bearer '+live(),...(o.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok)throw{g:r.status===401?'gauth':r.status===404?'drive':'server'};return await r.text()}finally{clearTimeout(t)}}
+const J=async(p,o)=>JSON.parse(await drive(p,o));
+async function findFile(){
+ const q=x=>'/drive/v3/files?orderBy=createdTime&fields=files(id)&q='+encodeURIComponent(`appProperties has { key='stickypad' and value='${x}' }`),has=async(x,bin)=>(await J(q(x)+encodeURIComponent(` and trashed=${bin}`))).files[0]?.id;
+ let id=await has('notes',false);if(id)return id;
+ if(await has('notes',true))throw{g:'drive'};// in the bin: ask, never start over silently
+ const make=b=>J('/drive/v3/files?fields=id',{method:'POST',body:JSON.stringify(b)});
+ const dir=await has('folder',false)||(await make({name:'Sticky pad',mimeType:'application/vnd.google-apps.folder',appProperties:{stickypad:'folder'}})).id;
+ id=(await make({name:'sticky-pad-notes.json',mimeType:'application/json',parents:[dir],appProperties:{stickypad:'notes'}})).id;
+ return await has('notes',false)||id}
+async function gsync(sent){
+ if(!live())return{error:'gauth'};
+ try{let id=get('file',null);if(!id)put('file',id=await findFile());
+  const meta=()=>J(`/drive/v3/files/${id}?fields=headRevisionId,trashed,parents`);
+  for(let i=0;i<4;i++){const m=await meta();if(m.trashed)return{error:'drive'};if(m.parents?.[0])put('dir',m.parents[0]);
+   if(!sent.length&&m.headRevisionId&&m.headRevisionId===get('rev',null)&&get('data',null))return{ok:true,data:get('data')};
+   const raw=await drive(`/drive/v3/files/${id}?alt=media`),data=raw.trim()?JSON.parse(raw):{};data.notes??={};data.folders??={};
+   if(!sent.length){put('rev',m.headRevisionId);return{ok:true,data}}
+   for(const[k,d]of sent){const[c,x]=k.split('/');if(d)data[c][x]=d;else delete data[c][x]}
+   if((await meta()).headRevisionId!==m.headRevisionId)continue;// another device just saved: merge again
+   const w=await J(`/upload/drive/v3/files/${id}?uploadType=media&fields=headRevisionId`,{method:'PATCH',body:JSON.stringify(data,null,1)});
+   put('rev',w.headRevisionId);return{ok:true,data}}
+  return{error:'server'}
+ }catch(e){if(e?.g){if(e.g==='gauth')put('gt',null);return{error:e.g}}throw e}}
+if(CLIENT){const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.async=true;document.head.append(x)}
+// opens Google's window, so call it only from a tap or click
+function google_(){
+ const E=t=>{$('gate').hidden?toast(t):$('gg-err').textContent=t},a=get('acct',null),G=window.google?.accounts?.oauth2;$('gg-err').textContent='';
+ if(!G)return E('Google sign-in didn’t load. Check your internet or ad blocker, then reload the page.');
+ G.initTokenClient({client_id:CLIENT,scope:SCOPE,
+  error_callback:e=>E(e?.type==='popup_failed_to_open'?'Your browser blocked Google’s window. Allow pop-ups for this site and try again.':'Google sign-in was closed before it finished.'),
+  callback:async r=>{if(r.error||!G.hasGrantedAllScopes(r,SCOPE))return E('The pad needs permission to save its own file in your Drive. Please try again and allow it.');
+   put('gt',{t:r.access_token,exp:Date.now()+(+r.expires_in-120)*1000});
+   try{const u=(await J('/drive/v3/about?fields=user(permissionId,emailAddress)')).user;
+    if(a&&a.id!==u.permissionId){put('gt',null);return E(`This device holds notes for ${a.email}. Choose that account, or sign out first.`)}
+    if(!a){if(Object.keys(get('queue',{})).length){put('gt',null);return E('This device still has unsent notes from the username and PIN pad. Sign in there first.')}
+     put('data',null);if(!put('acct',{id:u.permissionId,email:u.emailAddress}))return E('This browser is blocking storage. Turn off private mode and try again.')}
+    asked=false;open_()}catch{put('gt',null);E('Google Drive didn’t answer. Please try again.')}}
+ }).requestAccessToken(a?{prompt:'',login_hint:a.email}:{prompt:'select_account'})}
+$('g-in').onclick=$('again').onclick=google_;
+// Google's permission lasts an hour: renew it when a note is saved, but don't keep asking
+$('add').addEventListener('submit',()=>{if(get('acct',null)&&!live()&&!asked&&navigator.onLine){asked=true;google_()}});
+$('swap').onclick=()=>{usePin=!usePin;gate()};
+$('exp').onclick=()=>{if(!ready)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({notes:Object.fromEntries(notes),folders:Object.fromEntries(folders)},null,1)],{type:'application/json'}));a.download=`sticky-pad-${local()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+
 async function sync(){
- const token=get('token',null);if(!token)return;if(busy){again=true;return}
+ const token=me();if(!token)return;if(busy){again=true;return}
  busy=true;again=false;clearTimeout(retry);let wait=60000;
  const sent=Object.entries(get('queue',{}));
- try{const r=await api(sent.length?{a:'save',token,ops:sent.map(([k,d])=>({c:k.split('/')[0],id:k.split('/')[1],d}))}:{a:'load',token});
-  if(get('token',null)!==token)return;
+ try{const r=get('acct',null)?await gsync(sent):await api(sent.length?{a:'save',token,ops:sent.map(([k,d])=>({c:k.split('/')[0],id:k.split('/')[1],d}))}:{a:'load',token});
+  if(me()!==token)return;
+  $('again').hidden=r.error!=='gauth';const dir=get('acct',null)&&get('dir',null);$('dl').hidden=!dir;if(dir)$('dl').href='https://drive.google.com/drive/folders/'+encodeURIComponent(dir);
   if(r.ok){const q=get('queue',{});for(const[k,d]of sent)if(k in q&&JSON.stringify(q[k])===JSON.stringify(d))delete q[k];
    put('data',r.data);put('queue',q);view();
-   if(Object.keys(q).length)again=true;else status('Saved in your Google Drive')}
-  else if(r.error==='auth'){put('token',null);gate();return}
+   if(Object.keys(q).length)again=true;else status(get('acct',null)?`Saved in Google Drive (${get('acct').email})`:'Saved in your Google Drive')}
+  else if(r.error==='gauth'){const n=sent.length;status(n?`${n} ${n===1?'change is':'changes are'} waiting on this device. Press Sync now to send to your Drive.`:'Press Sync now to get notes from your other devices.');if(!ready)say('Press Sync now to load your notes.')}
+  else if(r.error==='auth'){put('token',null);usePin=true;gate();return}
   else{status(r.error==='drive'?'Can’t find sticky-pad-notes.json in your Drive. If it’s in the bin, restore it. New notes stay on this device until then.':r.error==='full'?'Your notes file is full. Delete some old notes.':'Google had a problem. Trying again soon.');if(!ready)say('Your notes couldn’t be loaded yet.')}
  }catch{const n=Object.keys(get('queue',{})).length;status(n?`Offline. ${n} ${n===1?'change is':'changes are'} waiting on this device.`:'Offline. Showing the last copy of your notes.');if(!ready)say('Couldn’t reach your notes. Check your internet.');wait=15000}
- finally{busy=false;clearTimeout(retry);if(get('token',null))retry=setTimeout(()=>{if(!document.hidden||Object.keys(get('queue',{})).length)sync()},again?300:wait)}}
+ finally{busy=false;clearTimeout(retry);if(me())retry=setTimeout(()=>{if(!document.hidden||Object.keys(get('queue',{})).length)sync()},again?300:wait)}}
 
 const ERR={login:'That username or PIN isn’t right.',user:'Choose a username.',link:'That Drive folder link didn’t work. Open the folder in Google Drive and copy its link. It must be a folder in the same Google account as the script.',short:'Use a PIN of 6 to 12 digits.',taken:'This pad already has a username and PIN. Reload the page and sign in.'},
  NET='Couldn’t reach your Google script. Check your internet, the link in config.js, and that the script’s access is set to “Anyone”.';
 let mode='';
 async function gate(){
- $('app').hidden=true;$('gate').hidden=false;for(const i of['g-lw','g-uw','g-pw','g-2w','g-go'])$(i).hidden=true;$('g-err').textContent='';
+ $('app').hidden=true;$('gate').hidden=false;$('gg').hidden=usePin;$('g').hidden=!usePin;$('swap').hidden=!CLIENT;$('swap').textContent=usePin?'Sign in with Google instead':'I have a username and PIN';if(!usePin)return;
+ for(const i of['g-lw','g-uw','g-pw','g-2w','g-go'])$(i).hidden=true;$('g-err').textContent='';
  const M=t=>$('g-msg').textContent=t;
  if(!/^https:\/\/script\.google\.com\/.+\/exec$|^http:\/\/localhost/.test(URL_)){M('Almost there. Paste your Google script’s web app link into config.js, then reload. The link ends in /exec.');return}
  M('Connecting to your Google Drive…');let s;
@@ -325,22 +394,22 @@ $('g').onsubmit=async e=>{e.preventDefault();if(!mode)return gate();const pin=$(
  $('g').reset();if(!put('token',r.token))return E('This browser is blocking storage. Turn off private mode and try again.');open_()};
 function open_(){$('gate').hidden=true;$('app').hidden=false;status('Loading from Google Drive…');view();sync()}
 $('out').onclick=async()=>{if(Object.keys(get('queue',{})).length)await sync();
- const n=Object.keys(get('queue',{})).length;if(n){toast('Not signed out: some changes haven’t reached your Drive yet. Try again when you’re online.');return}
- const token=get('token',null);for(const k of['token','data','queue'])put(k,null);try{localStorage.removeItem(KEY)}catch{}notes=new Map();folders=new Map();ready=false;cat='';fill('a');draw();
- api({a:'logout',token}).catch(()=>{});gate()};
+ const n=Object.keys(get('queue',{})).length;if(n){toast('Not signed out: some changes haven’t reached your Drive yet. Wait for them to sync, or press Sync now, then try again.');return}
+ const token=get('token',null);clearTimeout(retry);for(const k of['token','data','queue','acct','gt','file','dir','rev'])put(k,null);usePin=!CLIENT;$('again').hidden=$('dl').hidden=true;try{localStorage.removeItem(KEY)}catch{}notes=new Map();folders=new Map();ready=false;cat='';fill('a');draw();
+ if(token)api({a:'logout',token}).catch(()=>{});gate()};
 $('imp').onclick=()=>{if(ready)$('imp-f').click()};
 $('imp-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const d=JSON.parse(await f.text()),L=[];let n=0;for(const c of['folders','notes'])for(const[id,v]of Object.entries(d[c]||{}))if(/^[0-9a-f-]{36}$/.test(id)&&v&&typeof v==='object'){L.push([c+'/'+id,v]);if(c==='notes')n++}
   if(!L.length)throw 0;queue(L);view();toast(`Imported ${n} ${n===1?'note':'notes'}.`)}catch{toast('That file isn’t a sticky pad file.')}};
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
-addEventListener('storage',e=>{if(e.key==='pad-token')location.reload();else if(e.key==='pad-data'||e.key==='pad-queue')view()});
+addEventListener('storage',e=>{if(e.key==='pad-token'||e.key==='pad-acct')location.reload();else if(e.key==='pad-data'||e.key==='pad-queue')view()});
 
 let d0={};try{d0=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 // something shared from another app, such as YouTube, lands in the new note
 const sp=new URLSearchParams(location.search),shared=[...new Set(['title','text','url'].map(k=>sp.get(k)).filter(Boolean))].join('\n');
 if(shared){d0.text=[d0.text,shared].filter(Boolean).join('\n');history.replaceState(null,'',location.pathname)}
 fill('a',d0);fill('e');if(shared)keepDraft();
-get('token',null)?open_():gate();
+me()?open_():gate();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
